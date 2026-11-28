@@ -97,7 +97,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 29 Nov 12:55 AM</span></small></div>
+  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 29 Nov 1:05 AM</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -127,6 +127,8 @@ const _IV=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
 function amtFmt(x){let s=String(x??"").replace(/[^\d.\-]/g,"");if(!s)return"";const neg=s[0]==="-";s=s.replace(/-/g,"");let[i,d]=s.split(".");i=(i||"").replace(/^0+(?=\d)/,"");const l3=i.slice(-3),r=i.slice(0,-3);i=(r?r.replace(/\B(?=(\d{2})+(?!\d))/g,",")+",":"")+l3;return(neg?"-":"")+i+(d!==undefined?"."+d:"")}
 function amtify(el){if(el._amt)return;el._amt=1;const v=_IV.get.call(el);try{el.type="text"}catch(e){return}if(!el.getAttribute("inputmode"))el.setAttribute("inputmode","decimal");el.classList.add("amt");
   Object.defineProperty(el,"value",{configurable:true,get(){return _IV.get.call(this).replace(/,/g,"")},set(x){_IV.set.call(this,amtFmt(x))}});el.value=v;
+  /* Safari may skip the "change" event when the box text was re-formatted while typing – send it ourselves on leaving the box */
+  el.addEventListener("focus",()=>{el._fv=el.value;el._chg=0});el.addEventListener("change",()=>{el._chg=1},true);el.addEventListener("blur",()=>{if(!el._chg&&el._fv!==undefined&&el.value!==el._fv){el._chg=1;el.dispatchEvent(new Event("change",{bubbles:true}))}el._fv=undefined});
   el.addEventListener("input",()=>{const raw=_IV.get.call(el),p=el.selectionStart??raw.length,dg=raw.slice(0,p).replace(/[^\d.\-]/g,"").length,f=amtFmt(raw);if(f===raw)return;_IV.set.call(el,f);let k=0,c=0;while(c<f.length&&k<dg){if(/[\d.\-]/.test(f[c]))k++;c++}try{el.setSelectionRange(c,c)}catch(e){}},true)}
 let _amtQ=0;function amtScan(){_amtQ=0;document.querySelectorAll('input[type="number"]').forEach(amtify)}
 try{new MutationObserver(()=>{if(!_amtQ){_amtQ=1;requestAnimationFrame(amtScan)}}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener("DOMContentLoaded",amtScan)}catch(e){}
@@ -1343,7 +1345,7 @@ function dbDayChk(){const L=(DB||[]).filter(r=>!r.removed&&r.date),ds=[...new Se
    <button class="btn g s" onclick="dbdAdd('${ds[ds.length-1]}','Deepanshu',0)">＋ Add deposit / handover</button>${(DBD||[]).some(t=>!t.done&&N(t.amt))?` <button class="btn s" onclick="dbdSave()">💾 Save evening cash now</button>`:""}</div></div>`}
 async function dbdSaveOne(i){const t=DBD[i];if(!t||!N(t.amt))return alert("Enter the amount");if(!t.date)return alert("Pick the date");const keep=DBD.map(x=>x.done);DBD.forEach((x,j)=>{if(j!==i)x.done=1});let W=[];try{W=hoFromPages(DB||[])}finally{DBD.forEach((x,j)=>{if(j!==i)x.done=keep[j]})}
   try{save()}catch(e){}dbk();try{if(await dbCommit(W))toast(`✔ Saved: ${fd(t.date)} · ${HO_OWN(t.label)?"Given to Deepanshu":"Deposited in "+(bankOf(t.label)||t.label)} · ${rs(t.amt)}`)}catch(e){alert("⚠ NOT saved: "+(e.message||e))}}
-function dbdSet(i,k,v){const t=DBD[i];if(!t)return;t[k]=k==="amt"?N(v):v;dbk()}
+function dbdSet(i,k,v){const t=DBD[i];if(!t)return;t[k]=k==="amt"?N(v):v;dbkSoon()}
 async function dbdSave(){const n=(DBD||[]).filter(t=>!t.done&&N(t.amt)).length;const W=hoFromPages(DB||[]);save();await dbCommit(W);dbk();alert(`✔ ${n} evening cash entr${n>1?"ies":"y"} saved to 💵 Cash handover`)}
 function dbdDel(i){DBD.splice(i,1);dbk()}
 function dbdAdd(d,l,a){DBD.push({pg:"",label:l,amt:a,date:d});dbk()}
@@ -1398,9 +1400,11 @@ async function dbPhoto(files){files=[...files||[]];if(!files.length)return;const
     st(m==="APPCHECK_KEY_MISSING"?`<span class="neg">Photo reading setup is incomplete (site key missing). Finance → Register → DMS add the key under Photo setup.</span>`:`<span class="neg">Could not read the photo: ${esc(m.slice(0,160))}</span>`)}}
 function dbAdd(){DB=DB||[];DB.push({pg:"",date:today(),kind:"sale",folio:"",name:"",model:"",amt:0,online:0,onlineItems:[],inTotal:true,mode:"",acc:0,finCode:"",finAmt:0,oldReg:"",oldPrice:0,det:""});dbBuild();dbk()}
 function dbSetPend(i,v){if(i<0||!DB[i])return;DB[i].pend=v;dbBuild();dbk()}
-function dbSetSplit(i,v){const r=DB[i];if(!r)return;const it=String(v).split(/[+,\s]+/).map(N).filter(x=>x>0);r.onlineItems=it;if(it.length)r.amt=it.reduce((a,b)=>a+b,0);dbBuild();dbk()}
+function dbSetSplit(i,v){const r=DB[i];if(!r)return;const it=String(v).split(/[+,\s]+/).map(N).filter(x=>x>0);r.onlineItems=it;if(it.length)r.amt=it.reduce((a,b)=>a+b,0);dbBuild();dbkSoon()}
 function dbSet(i,k,v){const r=DB[i];if(k==="kind"&&(v==="bal"||v==="sale")){r.kind="sale";r.bal=v==="bal";r.notBal=v==="sale";dbBuild();dbk();return}if(k==="onlineTxt"){const it=String(v).split(/[+,\s]+/).map(N).filter(x=>x>0);r.onlineItems=it;r.online=it.reduce((a,b)=>a+b,0);dbBuild();dbk();return}r[k]=["amt","online","acc","finAmt","oldPrice","chqAmt","pend"].includes(k)?N(v):k==="oldReg"?String(v).toUpperCase().replace(/[\s-]/g,""):k==="folio"?String(v).replace(/\D/g,""):v;
-  if(k==="kind"){r.manualPk=false;r.manual=false;r.manualInc=false}dbBuild();dbk()}
+  if(k==="kind"){r.manualPk=false;r.manual=false;r.manualInc=false}dbBuild();dbkSoon()}
+/* re-draw a moment later, so a click on Save right after typing is not lost */
+let _dbkT=0;function dbkSoon(){clearTimeout(_dbkT);_dbkT=setTimeout(()=>{if(tab==="dbk")dbk()},350)}
 function dbPick(i,v){const r=DB[i];if(r.kind==="sale"){r.pick=v;r.manual=true;r.sure=false}else{const c=r.c[+v];r.pk=c.key;r.manualPk=true;r.manualInc=false}dbBuild();dbk()}
 const dbItems=r=>(r.onlineItems&&r.onlineItems.length?r.onlineItems:(N(r.online)?[N(r.online)]:[])),dbItemsTxt=r=>dbItems(r).map(v=>rs(v)).join(" + ");
 const dbDP=r=>N(r.amt)+N(r.online)+N(r.chqAmt),dbTot=r=>dbDP(r)+N(r.finAmt)+N(r.oldPrice);
