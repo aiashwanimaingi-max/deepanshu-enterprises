@@ -97,7 +97,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 29 Nov 10:15 AM</span></small></div>
+  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 29 Nov 11:00 AM</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -1185,7 +1185,7 @@ function col(){
   <div class="card" style="margin:12px 0"><h3>Who owes how much</h3>${grp.length?grp.map(([k,v])=>{const a=V(D.acct).find(x=>x.name===k);return `<div class="bar"><span class="t">${esc(k)}${a&&/^[6-9]\d{9}$/.test(a.mobile)&&!/^(\d)\1+$/.test(a.mobile)?`<br><span class="muted">${esc(a.mobile)}</span>`:""}</span><span class="b"><i style="width:${v/grp[0][1]*100}%"></i></span><span class="v">${rs(v)}</span></div>`}).join(""):`<div class="muted">Nothing pending 👍</div>`}</div>
   ${table(["Bill date","Days","Invoice","Job card","Type","Party","Amount",""],B.sort((a,b)=>!!a.got-!!b.got||a.date.localeCompare(b.date)).map(b=>[fd(b.date),b.got?"":`<span class="pill ${diff(b.date)>60?"p-r":"p-w"}">${diff(b.date)}</span>`,esc(b.no),`<span class="muted">${esc(b.jc)}</span>`,esc(b.jt),esc(b.cust),{n:rs(b.total)},b.got?`<span class="pill p-ok">Received ${rs(b.got.amt)}</span> <button class="btn g s" onclick="undoColl('${jsq(b.no)}')">Undo</button>`:`<button class="btn s" onclick="markForm('${jsq(b.no)}')">Mark received</button>`]),B.length)}`;
 }
-function markForm(no){const b=D.sv[no];open("Mark received",`<p><b>${esc(b.cust)}</b> · ${esc(b.no)} · bill ${rs(b.total)}</p><div class="form"><div><label>Date received</label><input id="m_d" type="date" value="${today()}"></div><div><label>Amount received ₹</label><input id="m_a" type="number" value="${Math.round(b.total)}"></div><div><label>Mode</label><select id="m_m"><option>Bank</option><option>Cash</option><option>UPI</option></select></div></div><p class="muted">If insurance paid less than the bill, enter the actual amount.</p><button class="btn" onclick="saveColl('${jsq(no)}')">Save</button>`)}
+function markForm(no){const b=D.sv[no]||(D.cs&&D.cs[no])||(typeof creditBills==="function"?creditBills():[]).find(x=>x.no===no)||pending().find(x=>x.no===no);if(!b)return alert("Bill "+no+" not found – press Refresh");open("Mark received",`<p><b>${esc(b.cust)}</b> · ${esc(b.no)} · bill ${rs(b.total)}</p><div class="form"><div><label>Date received</label><input id="m_d" type="date" value="${today()}"></div><div><label>Amount received ₹</label><input id="m_a" type="number" value="${Math.round(b.total)}"></div><div><label>Mode</label><select id="m_m"><option>Bank</option><option>Cash</option><option>UPI</option></select></div></div><p class="muted">If insurance paid less than the bill, enter the actual amount.</p><button class="btn" onclick="saveColl('${jsq(no)}')">Save</button>`)}
 
 /* ---------- parts ---------- */
 function parts(){
@@ -3107,7 +3107,7 @@ async function pushDMS(keys){
 }
 let CC={};
 const dmsHave=k=>k==="stock"?D.stock.length:Object.keys(D[k]||{}).length;
-async function cloudCheck(){const out=$("cc_out");out.innerHTML="⏳ Cloud checking…";
+async function cloudCheck(){const out=$("cc_out");if(!out)return;out.innerHTML="⏳ Cloud checking…";
   try{const ms=await FB.F.getDoc(R_("meta","info")),m=ms.exists()?ms.data():null,snap=await FB.F.getDocs(C_("dms")),by={};
     snap.docs.forEach(d=>{const x=d.data();if(!x||x.k==null)return;((by[x.k]=by[x.k]||{})[x.ver]=by[x.k][x.ver]||[])[x.i]=x.j});
     CC={};const tm=v=>new Date(+v).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
