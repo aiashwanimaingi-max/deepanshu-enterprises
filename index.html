@@ -112,7 +112,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 29 Nov 9:40 PM</span></small></div>
+  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 29 Nov 10:20 PM</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -715,12 +715,59 @@ function coAcc(co){const F=D.fin.filter(f=>f.co===co),P=D.finpay.filter(p=>p.co=
   const recd=sum(P,p=>p.amt),done=sum(F.filter(f=>f.status==="done"&&f.via!=="direct"),f=>f.amt),pend=F.filter(f=>f.status!=="done");
   return{co,files:F.length,recd,done,bal:recd-done,pendN:pend.length,pendAmt:sum(pend,f=>f.amt),old:pend.filter(f=>diff(f.date)>15).length}}
 function finSum(){const a=coList().map(coAcc);return{pendN:sum(a,x=>x.pendN),pendAmt:sum(a,x=>x.pendAmt),bal:sum(a,x=>x.bal)}}
+/* ---- 🏦 Shriram Finance trade-advance statement (DEEPACC.xls) → advances received + files adjusted ---- */
+let SRS=null;const SRCO="Shriram Finance";
+const srD=t=>{t=String(t||"").trim();let m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`;return""};
+const srIsCo=c=>coNorm(c)===SRCO||/shri ?ram|sriram/i.test(String(c||""));
+async function srOpen(inp){const f=inp.files[0];inp.value="";if(!f)return;let txt="";
+  try{if(/\.xlsx$/i.test(f.name)){const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});txt=XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:"\t"})}else{txt=await f.text();if(!/Slno\s*\t/i.test(txt)&&window.XLSX){try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});txt=XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:"\t"})}catch(e){}}}}catch(e){return alert("Could not read the file: "+(e.message||e))}
+  const L=txt.split(/\r?\n/),hi=L.findIndex(l=>/^\s*Slno\s*\t/i.test(l));if(hi<0)return alert("This does not look like the Shriram trade-advance report (no 'Slno' header).");
+  const asOn=((txt.match(/AS ON DATE-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i)||[]).slice(1));const rows=[],intr=[];
+  L.slice(hi+1).forEach(l=>{const c=l.split("\t").map(x=>x.trim());if(!/^\d+$/.test(c[0]||""))return;
+    if(/interest/i.test(c[3]||"")){const a=N(c[c.length-1]);const m=String(c[5]||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(a)intr.push({date:m?`${m[3]}-${m[2]}-${m[1]}`:"",amt:a,t:c[4]||""});return}
+    const r={sl:+c[0],rcpt:c[2]||"",loan:c[3]||"",cust:(c[4]||"").replace(/\s+/g," ").trim(),date:srD(c[6])||srD(c[5]),adv:c[7]||"",advAmt:N(c[8]),dr:N(c[9]),cr:N(c[10]),bal:N(c[15])};
+    if(r.advAmt>0||r.dr>0)rows.push({...r,k:"adv",amt:r.advAmt||r.dr});else if(r.cr>0&&r.loan)rows.push({...r,k:"file",amt:r.cr})});
+  if(!rows.length)return alert("No entries found in this report.");
+  const fy0=(()=>{const F=D.fin.filter(x=>srIsCo(x.co)).map(x=>x.date).filter(Boolean).sort()[0];return F&&F>"2026-04-01"?"2026-04-01":(F||"2026-04-01")})();
+  SRS={file:f.name,asOn:asOn.length?`${asOn[2]}-${asOn[1].padStart(2,"0")}-${asOn[0].padStart(2,"0")}`:"",rows,intr,from:fy0,bal:(rows[rows.length-1]||{}).bal};srMatch();finView="sr";fin()}
+function srMatch(){const used=new Set(),S=SRS,P=[];
+  S.rows.forEach(r=>{r.st="";r.pick="";r.c=[];r.on=false;if(r.date<S.from){r.st="old";return}
+    if(r.k==="adv"){const p=D.finpay.find(x=>srIsCo(x.co)&&Math.abs(N(x.amt)-r.amt)<1&&Math.abs(diff(x.date)-diff(r.date))<=5&&!used.has(x.id));if(p){used.add(p.id);r.st="have";r.have=p}else{r.st="new";r.on=true}return}
+    const done=D.fin.find(x=>x.loanNo&&x.loanNo===r.loan);if(done){r.st="have";r.have=done;return}
+    r.c=D.fin.filter(x=>srIsCo(x.co)&&x.status!=="done").map(x=>{const ns=nameSim(x.cust,r.cust),da=Math.abs(N(x.amt)-r.amt),dd=(new Date(r.date)-new Date(x.date))/864e5;
+      const sc=(r.cust?ns*.55:0)+(da<1?.35:da<=Math.max(3000,r.amt*.08)?.2:0)+(dd>=-5&&dd<=45?.15:dd>=-15&&dd<=90?.05:-.3);return{f:x,sc,ns}}).filter(o=>o.sc>=.35).sort((a,b)=>b.sc-a.sc).slice(0,5);
+    r.c.forEach(c=>P.push({r,c}))});
+  const usedF=new Set();P.sort((a,b)=>b.c.sc-a.c.sc).forEach(({r,c})=>{if(r.pick||usedF.has(c.f.id)||c.sc<.55||(r.cust&&c.ns<.6))return;r.pick=c.f.id;usedF.add(c.f.id);r.st=c.sc>=.75&&c.ns>=.8?"match":"check";r.on=true});
+  S.rows.forEach(r=>{if(r.k==="file"&&!r.st){r.pick="new";r.st="nofile";r.on=true}})}
+function srView(){const S=SRS,R=S.rows.filter(r=>r.st!=="old"),cnt=k=>R.filter(r=>r.st===k).length,A=R.filter(r=>r.k==="adv"),Fl=R.filter(r=>r.k==="file");
+  const sel=(r,i)=>{if(r.k==="adv")return r.st==="have"?`<span class="pill p-ok">✔ already in app (${fd(r.have.date)})</span>`:`<span class="pill p-b">＋ add as Advance received</span>`;
+    if(r.st==="have")return`<span class="pill p-ok">✔ already adjusted · ${esc(r.have.cust)}</span>`;
+    const o=[...new Map(r.c.map(c=>[c.f.id,c])).values()];
+    return`<select onchange="SRS.rows[${i}].pick=this.value;SRS.rows[${i}].on=true;fin()" style="max-width:330px"><option value="new" ${r.pick==="new"?"selected":""}>＋ No file in app – add it as adjusted</option>${o.map(c=>`<option value="${esc(c.f.id)}" ${r.pick===c.f.id?"selected":""}>${fd(c.f.date)} · ${esc(c.f.cust)} · ${rs(c.f.amt)}${c.f.reg?" · Ch "+esc(c.f.reg):""}</option>`).join("")}<option value="skip" ${r.pick==="skip"?"selected":""}>Skip</option></select>${r.st==="match"?` <span class="pill p-ok">✔ Matched</span>`:r.st==="check"?` <span class="pill p-w">? Check</span>`:` <span class="pill p-w">no file found</span>`}`};
+  const n=R.filter(r=>r.on&&r.st!=="have"&&r.pick!=="skip").length;
+  return`<div class="row"><button class="btn g" onclick="finView='';SRS=null;fin()">← Back to Finance</button><b>🏦 Shriram statement</b> <span class="muted">${esc(S.file)}${S.asOn?" · as on "+fd(S.asOn):""}</span></div>
+  <div class="card" style="margin:8px 0"><div class="row" style="gap:6px;flex-wrap:wrap">From date <input type="date" value="${S.from}" onchange="SRS.from=this.value||'2019-01-01';srMatch();fin()" style="max-width:160px">
+   <span class="pill p-b">${A.length} advances · ${rs(sum(A,r=>r.amt))} (${A.filter(r=>r.st==="new").length} new)</span><span class="pill p-n">${Fl.length} files adjusted · ${rs(sum(Fl,r=>r.amt))}</span><span class="pill p-ok">${cnt("match")} matched</span><span class="pill p-w">${cnt("check")} to check</span><span class="pill p-w">${cnt("nofile")} no file in app</span><span class="pill p-ok">${cnt("have")} already done</span>${S.bal!=null?`<span class="pill p-r">Shriram balance (advance not yet used): ${rs(S.bal)}</span>`:""}${S.intr.length?`<span class="pill p-n">Interest charged till now ${rs(sum(S.intr,x=>x.amt))}</span>`:""}</div>
+   <p class="muted" style="margin:6px 0 0">Advance = money Shriram gave · each customer line = a finance file Shriram adjusted from it (date = Eff. Doc. date). Tick what to save, then press Save.</p></div>
+  <div class="tw"><table><tr><th><input type="checkbox" ${R.every(r=>r.on||r.st==="have")?"checked":""} onchange="SRS.rows.forEach(r=>{if(r.st!=='old'&&r.st!=='have')r.on=this.checked});fin()"></th><th>Date</th><th>Type</th><th>Customer · loan no.</th><th>Amount</th><th>In the app</th></tr>
+  ${S.rows.map((r,i)=>r.st==="old"?"":`<tr${r.st==="have"?' style="opacity:.6"':""}><td>${r.st==="have"?"":`<input type="checkbox" ${r.on?"checked":""} onchange="SRS.rows[${i}].on=this.checked">`}</td><td>${fd(r.date)}</td><td>${r.k==="adv"?"💰 Advance":"📄 File adjusted"}</td><td>${r.k==="adv"?`<span class="muted">${esc(r.adv)}</span>`:`<b>${esc(r.cust||"(no name)")}</b><div class="muted">${esc(r.loan)}</div>`}</td><td style="text-align:right">${rs(r.amt)}</td><td>${sel(r,i)}</td></tr>`).join("")}</table></div>
+  <div class="row" style="position:sticky;bottom:0;background:#fff;padding:8px 0;border-top:1px solid #eee"><button class="btn" onclick="srSave()">💾 Save ${n} selected</button><span class="muted">Existing files are only marked adjusted – nothing is deleted.</span></div>`}
+async function srSave(){const S=SRS,L=S.rows.filter(r=>r.st!=="old"&&r.st!=="have"&&r.on&&r.pick!=="skip");if(!L.length)return alert("Nothing selected");
+  if(!confirm(`Save ${L.length} entries from the Shriram statement?`))return;const W=[];let a=0,m=0,nw=0;
+  L.forEach(r=>{if(r.k==="adv"){const p={id:uid(),co:SRCO,kind:"Advance",amt:r.amt,date:r.date,note:"Shriram TA "+r.adv,src:"Shriram statement"};D.finpay.push(p);W.push(["set","finpay",p.id,p]);a++;return}
+    let f=r.pick&&r.pick!=="new"&&D.fin.find(x=>x.id===r.pick);
+    if(f){f.status="done";f.doneDate=r.date;f.recd=r.amt;f.loanNo=r.loan;f.via="adjusted";m++}
+    else{const s=sales().filter(x=>nameSim(x.cust,r.cust)>=.75&&(new Date(r.date)-new Date(x.date))/864e5>=-5&&(new Date(r.date)-new Date(x.date))/864e5<=60).sort((x,y)=>nameSim(y.cust,r.cust)-nameSim(x.cust,r.cust))[0];
+      f={id:uid(),co:SRCO,cust:r.cust||r.loan,model:s?s.model:"",inv:s?s.no:"",date:s?s.date:r.date,amt:r.amt,status:"done",doneDate:r.date,recd:r.amt,loanNo:r.loan,via:"adjusted",src:"Shriram statement",by:ME};D.fin.push(f);nw++}
+    W.push(["set","fin",f.id,f])});
+  save();if(await dbCommit(W)){alert(`✔ Saved: ${a} advance${a===1?"":"s"}, ${m} file${m===1?"":"s"} marked adjusted, ${nw} new adjusted file${nw===1?"":"s"}.`);SRS=null;finView="";fco=SRCO;fin()}}
 function fin(){
   if(finView==="reg"){$("app").innerHTML=regView();return}
   if(finView==="xl"&&XL){$("app").innerHTML=xlView();return}
+  if(finView==="sr"&&SRS){$("app").innerHTML=srView();return}
   const cos=coList(),acc=cos.map(coAcc);
   const L=D.fin.filter(f=>(!fco||f.co===fco)&&(fst==="all"||(fst==="done"?f.status==="done":f.status!=="done"))&&(f.cust+f.model+f.inv+f.co+" "+(f.reg||"")).toLowerCase().includes(fq.toLowerCase())).sort((a,b)=>fst==="done"?(b.doneDate||"").localeCompare(a.doneDate||""):a.date.localeCompare(b.date));
-  $("app").innerHTML=`<div class="row"><button class="btn" onclick="finForm()">+ Finance file</button><button class="btn g" onclick="payForm()">+ Money from finance company</button><button class="btn g" onclick="finView='reg';fin()">📒 Register → DMS</button><label class="btn g" style="cursor:pointer">📊 Excel (Challan + Finance) upload<input type="file" accept=".xlsx,.xls" style="display:none" onchange="xlOpen(this)"></label></div>
+  $("app").innerHTML=`<div class="row"><button class="btn" onclick="finForm()">+ Finance file</button><button class="btn g" onclick="payForm()">+ Money from finance company</button><button class="btn g" onclick="finView='reg';fin()">📒 Register → DMS</button><label class="btn g" style="cursor:pointer">📊 Excel (Challan + Finance) upload<input type="file" accept=".xlsx,.xls" style="display:none" onchange="xlOpen(this)"></label><label class="btn g" style="cursor:pointer" title="Shriram Finance trade-advance report (DEEPACC.xls)">🏦 Shriram statement upload<input type="file" accept=".xls,.txt,.csv,.tsv,.xlsx" style="display:none" onchange="srOpen(this)"></label></div>
   <p class="muted" style="margin-top:0">Company advance/payment comes in, add it in <b>Money from finance company</b> . When the company adjusts a file (deducts its money), press <b>Mark adjusted</b> .</p>
   ${acc.length?`<div class="grid">${acc.map(a=>`<div class="card stat click" onclick="fco='${jsq(a.co)}';fin()" style="${fco===a.co?"border-color:var(--red)":""}"><div class="l"><b>${esc(a.co)}</b></div>
     <div class="n ${a.bal>=0?"pos":"neg"}">${rs(Math.abs(a.bal))}</div><div class="s">${a.bal>=0?"advance advance left (with us)":"to receive from company"}</div>
@@ -1217,7 +1264,7 @@ function parts(){
 }
 
 /* ---------- money ---------- */
-const HEADS={in:["Insurance renewal","Number plate","Finance company payment","Insurance claim","Commission / incentive","Old vehicle sale","Partner put money","Joyride sale","Other income"],out:["Kitchen expenses","Joyride – paid to company","Joyride expense","Distributor payment (vehicles)","Parts supplier payment","Salary","Rent","Electricity","Tea / misc","Transport / freight","Partner withdrawal","Bank charges / EMI","RTO / insurance paid","Customer gifts","Other expense"]};
+const HEADS={in:["Insurance renewal","Number plate","Finance company payment","Insurance claim","Commission / incentive","Old vehicle sale","Partner put money","Joyride sale","Other income"],out:["Kitchen expenses","Joyride – paid to company","Joyride expense","Distributor payment (vehicles)","Parts supplier payment","Salary","Rent","Electricity","Tea / misc","Transport / freight","Partner withdrawal","Bank charges / EMI","RTO / insurance paid","Customer gifts","Customer bike petrol","Other expense"]};
 let mq="";
 function money(){
   const r=range(),RC=V(D.rc).filter(x=>inR(x.date,r)),EX=D.exp.filter(x=>inR(x.date,r)),CO=Object.entries(D.coll).filter(([,c])=>inR(c.date,r));
@@ -1246,7 +1293,7 @@ function saveExp0(type,id){const v={type,date:$("e_date").value,head:$("e_head")
 /* ---------- Day Book (Rojnamcha = vehicle sale register photo → Challan / DMS sale / finance / old bike + other income & expenses, with double check) ---------- */
 let DB=null,DBT=[],DBD=[],DBB=null,dbShowSaved=false,dbPh="",dbq="";
 const KITCHEN_RE=/(^|[·:,(]\s*)lat+a\b|\blat+a\s*(di|ji|didi|dii)\b|(^|\s)लता|kitchen|रसोई|किचन/i;
-const DB_HEADS=[[/joy\s*-?\s*ride/i,"Joyride expense"],[/gift|गिफ्ट|diwali|दिवाली|tohfa|तोहफ/i,"Customer gifts"],[/salar|tankh|तनख|pagar|वेतन/i,"Salary"],[KITCHEN_RE,"Kitchen expenses"],[/rent|kiray|किराय/i,"Rent"],[/bijli|बिजली|electric|light bill/i,"Electricity"],[/chai|चाय|tea|nashta|नाश्त|misc/i,"Tea / misc"],[/bhada|भाड़|freight|transport|tempo|cartage/i,"Transport / freight"],[/hmcl|hero moto|distribut|vehicle pay/i,"Distributor payment (vehicles)"],[/parts?\b|spare|lubricant|oil/i,"Parts supplier payment"],[/bank ch|emi|interest|ब्याज/i,"Bank charges / EMI"],[/allian|insur|policy|tata aig|icici lom|hdfc ergo|digit|बीमा|इंश्यो/i,"Insurance done outside (paid)"],[/stamp|स्टाम्प|स्टैंप/i,"Stamps purchased"],[/plate|hsrp|नंबर प्लेट/i,"Number plate paid"],[/rto|registration/i,"RTO / insurance paid"],[/withdraw|drawing|ghar|घर/i,"Partner withdrawal"]];
+const DB_HEADS=[[/joy\s*-?\s*ride/i,"Joyride expense"],[/petrol|पेट्रोल|fuel|तेल/i,"Customer bike petrol"],[/gift|गिफ्ट|diwali|दिवाली|tohfa|तोहफ/i,"Customer gifts"],[/salar|tankh|तनख|pagar|वेतन/i,"Salary"],[KITCHEN_RE,"Kitchen expenses"],[/rent|kiray|किराय/i,"Rent"],[/bijli|बिजली|electric|light bill/i,"Electricity"],[/chai|चाय|tea|nashta|नाश्त|misc/i,"Tea / misc"],[/bhada|भाड़|freight|transport|tempo|cartage/i,"Transport / freight"],[/hmcl|hero moto|distribut|vehicle pay/i,"Distributor payment (vehicles)"],[/parts?\b|spare|lubricant|oil/i,"Parts supplier payment"],[/bank ch|emi|interest|ब्याज/i,"Bank charges / EMI"],[/allian|insur|policy|tata aig|icici lom|hdfc ergo|digit|बीमा|इंश्यो/i,"Insurance done outside (paid)"],[/stamp|स्टाम्प|स्टैंप/i,"Stamps purchased"],[/plate|hsrp|नंबर प्लेट/i,"Number plate paid"],[/rto|registration/i,"RTO / insurance paid"],[/withdraw|drawing|ghar|घर/i,"Partner withdrawal"]];
 const INS_RE=/insur|ins\.? ?renew|national ins|united india|new india|oriental|iffco|icici lomb|hdfc ergo|tata aig|go ?digit|bajaj (general|allianz)/i;
 function dbCo(t){const n=nz(t);const hit=coList().find(c=>nz(c).length>3&&n.includes(nz(c)));if(hit)return hit;
   const M=[[/bajaj ?fin|\bbfl\b/i,"Bajaj Finance"],[/shri ?ram|sriram|\bsfl\b/i,"Shriram Finance"],[/muthoot|mcsl/i,"Muthoot Capital (MCSL)"],[/chola/i,"Chola Finance"],[/idfc/i,"IDFC First Bank"],[/\bhdb\b/i,"HDB Financial"],[/hero ?fin|hfcl/i,"Hero FinCorp"],[/l ?& ?t fin|\blnt\b/i,"L&T Finance"],[/au small/i,"AU Small Finance"]];
