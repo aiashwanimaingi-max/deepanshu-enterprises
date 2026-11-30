@@ -112,7 +112,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 29 Nov 10:30 PM</span></small></div>
+  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 30 Nov 8:45 AM</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -216,11 +216,11 @@ function range(){const t=new Date(),y=t.getFullYear(),m=t.getMonth();
   if(per==="m")return[iso(new Date(y,m,1)),today()];if(per==="lm")return[iso(new Date(y,m-1,1)),iso(new Date(y,m,0))];
   if(per==="fy"){const fy=m>=3?y:y-1;return[`${fy}-04-01`,`${fy+1}-03-31`]}if(per==="t")return[today(),today()];
   const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)},wd=(t.getDay()+6)%7;
-  if(per==="y")return[ago(1),ago(1)];if(per==="2d")return[ago(1),today()];if(per==="3d")return[ago(2),today()];if(per==="7d")return[ago(6),today()];
+  if(per==="y")return[ago(1),ago(1)];if(per==="db")return[ago(2),ago(2)];if(per==="2d")return[ago(1),today()];if(per==="3d")return[ago(2),today()];if(per==="7d")return[ago(6),today()];
   if(per==="w")return[ago(wd),today()];if(per==="lw")return[ago(wd+7),ago(wd+1)];if(per==="c")return[perF||today(),perT||perF||today()];return["0000","9999"]}
 let perF="",perT="";
 const inR=(d,r)=>d&&d>=r[0]&&d<=r[1];
-const PERS=[["t","Today"],["y","Yesterday"],["2d","Yesterday + today"],["3d","Last 3 days"],["w","This week (Mon–today)"],["7d","Last 7 days"],["lw","Last week (Mon–Sun)"],["m","This month"],["lm","Last month"],["fy","This financial year"],["all","All data"],["c","Choose dates…"]];
+const PERS=[["t","Today"],["y","Yesterday"],["db","Day before yesterday"],["2d","Yesterday + today"],["3d","Last 3 days"],["w","This week (Mon–today)"],["7d","Last 7 days"],["lw","Last week (Mon–Sun)"],["m","This month"],["lm","Last month"],["fy","This financial year"],["all","All data"],["c","Choose dates…"]];
 const perSel=()=>{const r=range();return`<span class="row" style="margin:0;gap:4px;flex-wrap:wrap"><span class="seg">${[["t","Today"],["y","Yesterday"],["7d","7 days"],["m","Month"],["fy","Year"]].map(([v,l])=>`<button class="${per===v?"on":""}" onclick="per='${v}';render()">${l}</button>`).join("")}</span><select style="width:auto" onchange="per=this.value;if(per==='c'&&!perF){perF=today();perT=today()}render()">${PERS.map(([v,l])=>`<option value="${v}" ${v===per?"selected":""}>${l}</option>`).join("")}</select>${per==="c"?`<input type="date" style="width:auto" value="${perF}" onchange="perF=this.value;if(perT<perF)perT=perF;render()"><span class="muted">to</span><input type="date" style="width:auto" value="${perT}" onchange="perT=this.value;render()">`:per!=="all"?`<span class="muted" style="font-size:12px">${r[0]===r[1]?fd(r[0]):fd(r[0])+" – "+fd(r[1])}</span>`:""}</span>`};
 const soldVins=()=>new Set(V(D.vs).filter(s=>s.open).map(s=>s.vin));
 function sales(r){return V(D.vs).filter(s=>s.open&&(!r||inR(s.date,r)))}
@@ -237,18 +237,85 @@ function bars(items,fmt=lakh,color){const mx=Math.max(1,...items.map(x=>x[1]));r
 function cols(items,fmt){const mx=Math.max(1,...items.map(x=>x[1]));return `<div class="cols">${items.map(([k,v])=>`<div><b>${fmt(v)}</b><i style="height:${v/mx*110}px"></i><span>${k}</span></div>`).join("")}</div>`}
 function groupSum(a,kf,vf){const o={};a.forEach(x=>{const k=kf(x)||"Other";o[k]=(o[k]||0)+vf(x)});return Object.entries(o).sort((a,b)=>b[1]-a[1])}
 
+/* ================= 📊 Reports – one place for all reports, with comparison ================= */
+let rpCmp="pp",rpOpen={sum:1,sale:1,stock:1,svc:1,pay:1,att:0,chk:1};
+const rpD=(d,dd,mm,yy)=>{const x=new Date(d+"T00:00");if(isNaN(x))return d;const day=x.getDate();x.setDate(1);x.setFullYear(x.getFullYear()+(yy||0));x.setMonth(x.getMonth()+(mm||0));x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));x.setDate(x.getDate()+(dd||0));return iso(x)};
+function rpCmpR(r){if(!rpCmp||r[0]<"1900"||r[1]>"9000")return null;const t=today(),e=r[1]>t?t:r[1];
+  if(rpCmp==="pp"){const n=Math.round((new Date(e)-new Date(r[0]))/864e5)+1;return[rpD(r[0],-n),rpD(r[0],-1)]}
+  if(rpCmp==="pm")return[rpD(r[0],0,-1),rpD(e,0,-1)];if(rpCmp==="py")return[rpD(r[0],0,0,-1),rpD(e,0,0,-1)];return null}
+function rpStockAt(d){const sold=new Set(V(D.vs).filter(x=>x.open&&x.date&&x.date<=d).map(x=>x.vin));vpOf("");return Object.values(_vpI||{}).filter(p=>p.date&&p.date<=d&&!sold.has(p.vin))}
+function rpAtt(r){const E=atEmps(),out=E.map(e=>({e,P:0,H:0,L:0,O:0}));const t=today(),a=r[0]<"2000"?(Object.keys(D.att||{}).sort()[0]||t.slice(0,7))+"-01":r[0],b=r[1]>t?t:r[1];
+  if(a>b)return out;let d=a,n=0;while(d<=b&&n<800){const m=d.slice(0,7),dy=+d.slice(8,10);out.forEach(o=>{const v=atGet(m,o.e.id,dy);if(!v)return;if(v[0]==="P")o.P++;else if(v==="H")o.H++;else if(v==="L")o.L++;else if(v==="O")o.O++});d=rpD(d,1);n++}return out}
+function rpCalc(r){const S=sales(r),P=V(D.vp).filter(x=>inR(x.date,r)),J=services(r),RC=V(D.rc).filter(x=>inR(x.date,r)),EX=(D.exp||[]).filter(x=>inR(x.date,r)),CO=Object.entries(D.coll||{}).filter(([,c])=>inR(c.date,r));
+  const F=S.map(x=>finOf(x.no)).filter(f=>f&&N(f.amt)),end=r[1]>today()?today():r[1],ST=rpStockAt(end);
+  const ins=[...RC.filter(x=>!/payment/i.test(x.tt||"")).map(x=>["DMS "+(x.tt||"Receipt"),N(x.amt)]),...CO.map(([,c])=>["Credit bill received",N(c.amt)]),...EX.filter(x=>x.type==="in").map(x=>[x.head||"Other income",N(x.amt)])],
+        outs=[...RC.filter(x=>/payment/i.test(x.tt||"")).map(x=>["DMS "+(x.tt||"Payment"),N(x.amt)]),...EX.filter(x=>x.type==="out").map(x=>[x.head||"Other expense",N(x.amt)])];
+  const g=(A,kf,vf)=>{const o={};A.forEach(x=>{const k=kf(x)||"Other";o[k]=(o[k]||0)+vf(x)});return o};
+  const at=rpAtt(r);
+  return{S,n:S.length,val:sum(S,x=>N(x.value)),fin:F.length,finAmt:sum(F,f=>N(f.amt)),buy:P.length,buyAmt:sum(P,x=>N(x.cost||x.taxable)),jobs:J.length,svc:sum(J,x=>N(x.total)),
+    inn:sum(ins,x=>x[1]),out:sum(outs,x=>x[1]),stock:ST.length,stockVal:sum(ST,x=>N(x.cost||x.taxable)),pres:sum(at,o=>o.P+o.H/2),
+    byModel:g(S,x=>x.model,()=>1),valModel:g(S,x=>x.model,x=>N(x.value)),stModel:g(ST,x=>x.model,()=>1),buyModel:g(P,x=>x.model,()=>1),byJt:g(J,x=>x.jt,()=>1),amtJt:g(J,x=>x.jt,x=>N(x.total)),
+    inHead:g(ins,x=>x[0],x=>x[1]),outHead:g(outs,x=>x[0],x=>x[1]),at,ST}}
+function rpDelta(a,b,money){if(b==null)return"";const d=a-b;if(!d)return`<span class="muted">= same</span>`;const pc=b?Math.round(d/Math.abs(b)*100):null;
+  return`<span class="${d>0?"pos":"neg"}">${d>0?"▲":"▼"} ${money?rs(Math.abs(d)):Math.abs(Math.round(d*10)/10)}${pc!==null?` (${d>0?"+":"−"}${Math.abs(pc)}%)`:""}</span>`}
+function rpt(){const r=range(),c=rpCmpR(r),A=rpCalc(r),B=c?rpCalc(c):null,cl=c?(c[0]===c[1]?fd(c[0]):fd(c[0])+" – "+fd(c[1])):"";
+  const k=(l,f,money,sub)=>`<div class="card stat"><div class="l">${l}</div><div class="n">${money?lakh(f(A)):f(A)}</div><div class="s">${B?`${money?lakh(f(B)):f(B)} then · ${rpDelta(f(A),f(B),money)}`:""}${sub?`<div>${sub}</div>`:""}</div></div>`;
+  const cmpT=(o1,o2,money,head)=>{const ks=[...new Set([...Object.keys(o1),...Object.keys(o2||{})])].sort((x,y)=>(o1[y]||0)-(o1[x]||0)||((o2||{})[y]||0)-((o2||{})[x]||0));
+    if(!ks.length)return`<div class="muted">Nothing in this period.</div>`;const f=v=>money?rs(v||0):(v||0);
+    return table([head,"This period",...(B?["Compare ("+cl+")","Change"]:[])],[...ks.map(x=>[esc(x),{n:f(o1[x])},...(B?[{n:f(o2[x])},rpDelta(o1[x]||0,o2[x]||0,money)]:[])]),[`<b>Total</b>`,{n:`<b>${f(sum(Object.values(o1),v=>v))}</b>`},...(B?[{n:`<b>${f(sum(Object.values(o2),v=>v))}</b>`},rpDelta(sum(Object.values(o1),v=>v),sum(Object.values(o2),v=>v),money)]:[])]])};
+  const sec=(id,t,body)=>`<details class="card" style="margin-top:12px" ${rpOpen[id]?"open":""} ontoggle="rpOpen['${id}']=this.open?1:0"><summary style="cursor:pointer;font-size:16px"><b>${t}</b></summary><div style="margin-top:8px">${body}</div></details>`;
+  /* checks – what is missing / not matching */
+  let chk="";try{const DM=vlDueMap(),V_=sales(r).map(s=>vlRow(s,DM)).concat(vlRegRows(r)).concat(vlDbRows(r)),gp=vlGaps(V_),OL=onlineList(r),{res}=bankMatch(OL),NB=OL.filter(x=>!res[x.key]),
+      H=hoRows(r,"sales"),nb=H.flatMap(x=>x.bk.filter(b=>!b.m)),cw=(()=>{try{return holdNow("sales")}catch(e){return 0}})(),cws=(()=>{try{return holdNow("ws")}catch(e){return 0}})(),
+      CQ=(D.dbk||[]).filter(x=>N(x.chqAmt)&&x.chqPend&&!x.chqClr&&!x.chqBnc),PA=(D.dbk||[]).filter(x=>N(x.pAcc)&&inR(x.date,r)),TB=(D.dbk||[]).filter(x=>x.tbc).length+(D.exp||[]).filter(x=>x.tbc).length,pd=V_.filter(x=>x.pend>=1);
+    const it=(ic,l,n,amt,act,good)=>`<div class="card stat click" onclick="${act}" style="${n?"":"opacity:.55"}"><div class="l">${ic} ${l}</div><div class="n ${n&&!good?"neg":""}">${n}</div><div class="s">${amt!=null&&amt?rs(amt):""}</div></div>`;
+    chk=`<p class="muted" style="margin:0 0 6px">For vehicles of this period. Click a box to open the list and fix it.</p><div class="grid">
+     ${it("🏷","Vehicles without challan no.",V_.filter(x=>!x.c.ch).length,null,"vlF='noch';go('vled')")}
+     ${it("📷","Vehicles not in Day Book",V_.filter(x=>!x.linked&&!x.manual).length,null,"vlF='nodb';go('vled')")}
+     ${it("💸","Money not filled",V_.filter(VLNM).length,null,"vlF='nl';go('vled')")}
+     ${it("🔢","Challan nos. – entry not done",gp.miss.length,null,"vlF='gap';go('vled')")}
+     ${it("⏳","Payment still to come",pd.length,sum(pd,x=>x.pend),"vlF='pend';go('vled')")}
+     ${it("🏦","Online not found in bank",NB.length,sum(NB,x=>x.amt),"go('bkr')")}
+     ${it("🏦","Cash deposits not in bank",nb.length,sum(nb,b=>b.x.amt),"go('ho')")}
+     ${it("💵","Cash with sales staff now",cw>=1?1:0,cw,"go('ho')",1)}
+     ${it("🔧","Cash with workshop now",cws>=1?1:0,cws,"go('wdb')",1)}
+     ${it("🧾","Cheques waiting to clear",CQ.length,sum(CQ,x=>N(x.chqAmt)),"go('dbk')")}
+     ${it("👤","Into Deepanshu's personal A/c",PA.length,sum(PA,x=>N(x.pAcc)),"go('dbk')",1)}
+     ${it("⏳","Entries yet to be confirmed",TB,null,"go('rep')")}</div>`}catch(e){console.warn(e);chk=`<div class="muted">Could not work out the checks: ${esc(e.message||e)}</div>`}
+  const stTab=(()=>{const now=A.stModel,then=B?B.stModel:null;const ag={};A.ST.forEach(x=>{if(diff(x.date)>60)ag[x.model||"Other"]=(ag[x.model||"Other"]||0)+1});
+    const ks=[...new Set([...Object.keys(now),...Object.keys(then||{})])].sort((x,y)=>(now[y]||0)-(now[x]||0));if(!ks.length)return`<div class="muted">No vehicles in stock.</div>`;
+    return table(["Model","In stock (end of period)",...(B?["Compare ("+fd(c[1])+")","Change"]:[]),"Older than 60 days"],[...ks.map(x=>[esc(x),{n:now[x]||0},...(B?[{n:then[x]||0},rpDelta(now[x]||0,then[x]||0)]:[]),{n:ag[x]?`<span class="neg">${ag[x]}</span>`:""}]),[`<b>Total</b>`,{n:`<b>${A.stock}</b>`},...(B?[{n:`<b>${B.stock}</b>`},rpDelta(A.stock,B.stock)]:[]),{n:`<b>${sum(Object.values(ag),v=>v)||""}</b>`}]])})();
+  const atTab=A.at.length?table(["Employee","Present","½ day","Leave","Off","Days worked"],A.at.map(o=>[esc(o.e.name),{n:o.P},{n:o.H||""},{n:o.L?`<span class="neg">${o.L}</span>`:""},{n:o.O||""},{n:`<b>${o.P+o.H/2}</b>`}])):`<div class="muted">No employees yet.</div>`;
+  const cmpSel=`<span class="seg">${[["pp","Previous period"],["pm","Same days last month"],["py","Same days last year"],["","No compare"]].map(([v,l])=>`<button class="${rpCmp===v?"on":""}" onclick="rpCmp='${v}';rpt()">${l}</button>`).join("")}</span>`;
+  window._rpX={r,c,A,B};
+  $("app").innerHTML=`<div class="row" style="flex-wrap:wrap">${perSel()}</div><div class="row" style="flex-wrap:wrap;margin-top:6px"><b>Compare with:</b> ${cmpSel}${B?`<span class="muted">${cl}</span>`:""}<span style="margin-left:auto"></span><button class="btn g s" onclick="rpXls()">⬇ Excel</button><button class="btn g s" onclick="window.print()">🖨 Print</button><button class="btn g s" onclick="go('rep')">⚠ Mismatch report</button></div>
+  ${sec("sum","📈 Summary",`<div class="grid">${k("🏍 Vehicles sold",x=>x.n)}${k("Sale value (DMS)",x=>x.val,1)}${k("On finance",x=>x.fin,0,`${lakh(A.finAmt)}${B?` · then ${lakh(B.finAmt)}`:""}`)}${k("🚚 Vehicles bought",x=>x.buy,0,lakh(A.buyAmt))}${k("📦 Vehicles in stock (end)",x=>x.stock,0,lakh(A.stockVal))}${k("🔧 Service jobs",x=>x.jobs)}${k("Service amount",x=>x.svc,1)}${k("💰 Money in",x=>x.inn,1)}${k("💸 Money out",x=>x.out,1)}${k("👥 Days worked (all staff)",x=>x.pres)}</div>`)}
+  ${sec("chk","⚠ Data to fill & money checks",chk)}
+  ${sec("sale","🏍 Sales by model",cmpT(A.byModel,B&&B.byModel,0,"Model")+`<h4 style="margin:12px 0 4px">Sale value by model</h4>`+cmpT(A.valModel,B&&B.valModel,1,"Model")+`<h4 style="margin:12px 0 4px">Vehicles bought by model</h4>`+cmpT(A.buyModel,B&&B.buyModel,0,"Model"))}
+  ${sec("stock","📦 Vehicle stock by model",stTab)}
+  ${sec("svc","🔧 Service by job type",cmpT(A.byJt,B&&B.byJt,0,"Job type")+`<h4 style="margin:12px 0 4px">Amount by job type</h4>`+cmpT(A.amtJt,B&&B.amtJt,1,"Job type"))}
+  ${sec("pay","💰 Payments – money in & out by head",`<h4 style="margin:0 0 4px">Money in</h4>`+cmpT(A.inHead,B&&B.inHead,1,"Head")+`<h4 style="margin:12px 0 4px">Money out</h4>`+cmpT(A.outHead,B&&B.outHead,1,"Head"))}
+  ${sec("att","👥 Attendance",atTab)}`}
+function rpXls(){const X=window._rpX;if(!X)return;if(typeof XLSX==="undefined")return alert("Excel is not ready yet – try again in a few seconds.");const{r,c,A,B}=X,wb=XLSX.utils.book_new(),per=`${fd(r[0])} – ${fd(r[1])}`,cp=c?`${fd(c[0])} – ${fd(c[1])}`:"";
+  const sh=(name,head,rows)=>{const ws=XLSX.utils.aoa_to_sheet([["Deepanshu Enterprises – "+name],["Period: "+per+(cp?" · compared with "+cp:"")],[],head,...rows]);ws["!cols"]=head.map(()=>({wch:22}));XLSX.utils.book_append_sheet(wb,ws,name.slice(0,30))};
+  const kv=[["Vehicles sold",x=>x.n],["Sale value",x=>x.val],["On finance (no.)",x=>x.fin],["Finance amount",x=>x.finAmt],["Vehicles bought",x=>x.buy],["Vehicles in stock (end)",x=>x.stock],["Service jobs",x=>x.jobs],["Service amount",x=>x.svc],["Money in",x=>x.inn],["Money out",x=>x.out],["Days worked",x=>x.pres]];
+  sh("Summary",["Item","This period",...(B?["Compare","Change"]:[])],kv.map(([l,f])=>[l,f(A),...(B?[f(B),f(A)-f(B)]:[])]));
+  const ob=(name,o1,o2)=>{const ks=[...new Set([...Object.keys(o1),...Object.keys(o2||{})])];sh(name,["Name","This period",...(B?["Compare","Change"]:[])],ks.map(k=>[k,o1[k]||0,...(B?[(o2||{})[k]||0,(o1[k]||0)-((o2||{})[k]||0)]:[])]))};
+  ob("Sales by model",A.byModel,B&&B.byModel);ob("Stock by model",A.stModel,B&&B.stModel);ob("Service by job type",A.byJt,B&&B.byJt);ob("Money in",A.inHead,B&&B.inHead);ob("Money out",A.outHead,B&&B.outHead);
+  sh("Attendance",["Employee","Present","Half day","Leave","Off","Days worked"],A.at.map(o=>[o.e.name,o.P,o.H,o.L,o.O,o.P+o.H/2]));
+  XLSX.writeFile(wb,"Report-"+r[0]+"-to-"+r[1]+".xlsx")}
 /* ================= views ================= */
 const TABS={dash:"Dashboard",daily:"💰 Daily",fin:"Finance",veh:"🏍 DMS register",svc:"Service",acc:"Accidental / Insurance",wcl:"Warranty claims",col:"To collect",parts:"Parts",stk:"📦 Stock",money:"Money & Expenses",dbk:"📷 Day Book",ws:"🔧 Workshop",jr:"🎟 Joyride",att:"🕘 Attendance",oldb:"Old bikes",imp:"Import DMS files"};
 let tab=(()=>{try{const t=sessionStorage.getItem("de_rt");sessionStorage.removeItem("de_rt");return t||"ctl"}catch(e){return"ctl"}})();
-const NAVG=[["home","🏠","Today",["ctl","dash","cash","daily","rep"]],["sale","🏍","Sales",["veh","vled","dbk","ho","fin","oldb"]],["work","🔧","Workshop",["ws","wdb","svc","jr","acc","wcl"]],["money","💰","Money",["money","bkr","col"]],["parts","📦","Parts & Stock",["stk","parts"]],["staff","👥","Staff",["att","lgn"]],["data","⬆","Import & check",["imp","dup"]]];
-const NAVL={bkr:"🏦 Bank reconciliation",wdb:"📒 Workshop Day Book",vled:"📒 Sale ledger",lgn:"🔑 Staff logins",ctl:"🧭 Control room",cash:"💵 Who has the cash",ho:"💵 Cash handover",rep:"📊 Reports (mismatch)",dash:"Dashboard",daily:"💰 Daily money",fin:"Finance",veh:"🏍 DMS register",svc:"Service bills",acc:"Accidental / Insurance",wcl:"Warranty claims",col:"To collect",parts:"Parts",stk:"Stock",money:"Money & Expenses",dbk:"📷 Day Book",ws:"Workshop sheets",jr:"🎟 Joyride",att:"Attendance",oldb:"Old bikes",imp:"Import DMS files",dup:"⚠ Duplicates"};
+const NAVG=[["home","🏠","Today",["ctl","dash","cash","daily"]],["sale","🏍","Sales",["veh","vled","dbk","ho","fin","oldb"]],["work","🔧","Workshop",["ws","wdb","svc","jr","acc","wcl"]],["money","💰","Money",["money","bkr","col"]],["parts","📦","Parts & Stock",["stk","parts"]],["staff","👥","Staff",["att","lgn"]],["rpts","📊","Reports",["rpt","rep"]],["data","⬆","Import & check",["imp","dup"]]];
+const NAVL={rpt:"📊 All reports",bkr:"🏦 Bank reconciliation",wdb:"📒 Workshop Day Book",vled:"📒 Sale ledger",lgn:"🔑 Staff logins",ctl:"🧭 Control room",cash:"💵 Who has the cash",ho:"💵 Cash handover",rep:"⚠ Mismatch report",dash:"Dashboard",daily:"💰 Daily money",fin:"Finance",veh:"🏍 DMS register",svc:"Service bills",acc:"Accidental / Insurance",wcl:"Warranty claims",col:"To collect",parts:"Parts",stk:"Stock",money:"Money & Expenses",dbk:"📷 Day Book",ws:"Workshop sheets",jr:"🎟 Joyride",att:"Attendance",oldb:"Old bikes",imp:"Import DMS files",dup:"⚠ Duplicates"};
 let NAVC={t:0};function nav(){if(Date.now()-NAVC.t>20000){NAVC={t:Date.now(),dn:dupScan().length,cn:pending().length+udPendN()}}const dn=NAVC.dn,cn=NAVC.cn,tb=(D.dbk||[]).filter(x=>x.tbc).length,te=(D.exp||[]).filter(x=>x.tbc).length,badge=k=>k==="dbk"&&tb?` <span class="pill p-w" title="yet to be confirmed">⏳${tb}</span>`:k==="money"&&te?` <span class="pill p-w" title="yet to be confirmed">⏳${te}</span>`:k==="dup"&&dn?` <span class="pill p-r">${dn}</span>`:k==="col"&&cn?` <span class="pill p-r">${cn}</span>`:"";
   const G=NAVG.map(g=>[g[0],g[1],g[2],g[3].filter(k=>(k!=="dup"||dn)&&!(PARTNER()&&CTRL_TABS.includes(k)))]).filter(g=>g[3].length),cur=G.find(g=>g[3].includes(tab))||G[0];
   $("nav").innerHTML=`<div class="g1">${G.map(([id,ic,l,L])=>`<button class="${id===cur[0]?"on":""}" onclick="go('${L.includes(tab)?tab:L[0]}')"><span class="ic">${ic}</span><span>${l}${L.map(badge).join("")}</span></button>`).join("")}</div>${cur[3].length>1?`<div class="g2">${cur[3].map(k=>`<button class="${k===tab?"on":""}" onclick="go('${k}')">${NAVL[k]||TABS[k]||k}${badge(k)}</button>`).join("")}</div>`:""}`}
 let _jump=false;function go(t){tab=t;nav();fabEnsure();_jump=true;try{render()}finally{_jump=false}scrollTo(0,0)}
 function render(){try{render0()}catch(e){console.error(e);const a=$("app");if(a)a.innerHTML=`<div class="card" style="margin-top:12px;border-color:var(--red)"><h3 style="margin-top:0">⚠ This page could not be shown</h3><p>Please send a screenshot of this box.</p><pre style="white-space:pre-wrap;font-size:12px;background:#fafafa;padding:8px;border-radius:6px">${esc(tab+": "+(e&&e.message)+"\n"+String(e&&e.stack||"").split("\n").slice(0,4).join("\n"))}</pre><button class="btn" onclick="go('dash')">Go to Dashboard</button></div>`}}
 function navH(){try{const h=document.querySelector("header"),n=document.querySelector("nav");document.documentElement.style.setProperty("--navh",((h?h.offsetHeight:0)+(n?n.offsetHeight:0))+"px")}catch(e){}}addEventListener("resize",navH);
-function render0(){setTimeout(navH,0);try{document.body.classList.toggle("partner",!!PARTNER())}catch(e){}try{const mn=document.querySelector("main");if(mn)mn.classList.toggle("wide",tab==="dbk"||tab==="vled"||tab==="veh"||tab==="wdb")}catch(e){}if(tab==="dup"&&!dupScan().length)tab="dash";if(PARTNER()&&CTRL_TABS.includes(tab))tab="dash";const M={ctl,lgn,vled,wdb,bkr,cash:()=>{$("app").innerHTML=cashNow()},ho:()=>{$("app").innerHTML=hoHtml()},rep,dup,wcl,dash,daily,fin,veh,svc,acc,col,parts,stk,money,dbk,ws:wsk,jr:jry,att,oldb,imp};if(!M[tab])tab="ctl";M[tab]()}
+function render0(){setTimeout(navH,0);try{document.body.classList.toggle("partner",!!PARTNER())}catch(e){}try{const mn=document.querySelector("main");if(mn)mn.classList.toggle("wide",tab==="dbk"||tab==="vled"||tab==="veh"||tab==="wdb")}catch(e){}if(tab==="dup"&&!dupScan().length)tab="dash";if(PARTNER()&&CTRL_TABS.includes(tab))tab="dash";const M={ctl,lgn,vled,wdb,bkr,cash:()=>{$("app").innerHTML=cashNow()},ho:()=>{$("app").innerHTML=hoHtml()},rep,rpt,dup,wcl,dash,daily,fin,veh,svc,acc,col,parts,stk,money,dbk,ws:wsk,jr:jry,att,oldb,imp};if(!M[tab])tab="ctl";M[tab]()}
 const noData=()=>!Object.keys(D.vs).length&&!Object.keys(D.sv).length&&!Object.keys(D.vp).length;
 
 
@@ -3257,7 +3324,7 @@ if(typeof window!=="undefined")(function(){const W={importFiles:"Import DMS file
   Object.entries(I).forEach(([n,where])=>{const f=window[n];if(typeof f!=="function")return;window[n]=async function(inp,...a){const fl=inp&&inp.files&&inp.files[0];if(!fl)return f.call(this,inp,...a);const L=await dupFilter([fl],where);if(!L.length){try{inp.value=""}catch(e){}return}return f.call(this,inp,...a)}})})();
 /* keep the page where it is when a screen is redrawn (no jump to top while marking attendance etc.) */
 (function(){let depth=0;const inner=()=>[...document.querySelectorAll("#app .tw, #app [data-keep]")];
-  const TABOF={bkr:"bkr",wdb:"wdb",vled:"vled",lgn:"lgn",ctl:"ctl",cashNow:"cash",att:"att",wsk:"ws",stk:"stk",dbk:"dbk",daily:"daily",jry:"jr",money:"money",oldb:"oldb",fin:"fin",veh:"veh",svc:"svc",acc:"acc",col:"col",parts:"parts",dash:"dash",imp:"imp",wcl:"wcl",rep:"rep"};
+  const TABOF={bkr:"bkr",wdb:"wdb",vled:"vled",lgn:"lgn",ctl:"ctl",cashNow:"cash",att:"att",wsk:"ws",stk:"stk",dbk:"dbk",daily:"daily",jry:"jr",money:"money",oldb:"oldb",fin:"fin",veh:"veh",svc:"svc",acc:"acc",col:"col",parts:"parts",dash:"dash",imp:"imp",wcl:"wcl",rep:"rep",rpt:"rpt"};
   const keep=(f,n)=>function(...a){if(depth)return f.apply(this,a);if(TABOF[n]&&typeof tab!=="undefined"&&tab!==TABOF[n]&&n!=="render")return window.render();depth++;const y=window.scrollY||0,T=inner().map(e=>[e.scrollTop,e.scrollLeft]);let r;
     try{r=f.apply(this,a)}finally{depth--}
     if(!_jump){const put=late=>{if(y&&(late?(window.scrollY||0)<1:Math.abs((window.scrollY||0)-y)>1))scrollTo(0,y);inner().forEach((e,i)=>{if(T[i]&&(!late||(e.scrollTop<1&&e.scrollLeft<1))){if(e.scrollTop!==T[i][0])e.scrollTop=T[i][0];if(e.scrollLeft!==T[i][1])e.scrollLeft=T[i][1]}})};put(false);requestAnimationFrame(()=>put(true))}return r};
