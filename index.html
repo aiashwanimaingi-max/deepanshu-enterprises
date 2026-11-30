@@ -114,7 +114,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 1 Dec 12:40 AM</span></small></div>
+  <div><h1>Deepanshu Enterprises</h1><small>Hero Business Dashboard · DMS data · <span id="verTag" style="opacity:.75" title="Made = when this file was made · Uploaded = when it was put on GitHub">made 1 Dec 1:20 AM</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -124,7 +124,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 <script>
 /* ================= data ================= */
 const KEY="deepanshuHeroDMS_v2";
-const EMPTY=()=>({vs:{},vp:{},sv:{},pp:{},ps:{},rc:{},stock:[],acct:{},exp:[],coll:{},fin:[],finpay:[],snap:{},wc:{},areg:[],dupok:{},meta:{},chal:{},old:[],dbk:[],emp:[],att:{},wsd:{},stkl:null,stkc:[],papr:[],pos:{},payr:[],jreg:{},jregm:{},staff:{},phys:{},jr:{},inc:{},udh:{},bank:{},ho:{},banks:{},holders:{},tasks:{list:[]},drep:[],notes:{list:[]},flags:{items:{}},sreg:[],cwith:{m:{}}});
+const EMPTY=()=>({vs:{},vp:{},sv:{},pp:{},ps:{},rc:{},stock:[],acct:{},exp:[],coll:{},fin:[],finpay:[],snap:{},wc:{},areg:[],dupok:{},meta:{},chal:{},old:[],dbk:[],emp:[],att:{},wsd:{},stkl:null,stkc:[],papr:[],pos:{},payr:[],jreg:{},jregm:{},gate:[],staff:{},phys:{},jr:{},inc:{},udh:{},bank:{},ho:{},banks:{},holders:{},tasks:{list:[]},drep:[],notes:{list:[]},flags:{items:{}},sreg:[],cwith:{m:{}}});
 let D=EMPTY();
 try{const s=localStorage.getItem(KEY);if(s)D=Object.assign(EMPTY(),JSON.parse(s))}catch(e){}
 /* browser storage (about 5 MB in Safari) is only a quick-start copy – the real data is in the cloud.
@@ -2170,17 +2170,19 @@ async function empSaveP(id){const n=$("emp_n").value.trim().replace(/\s+/g," ");
 /* ---- 🧾 Job register (gate register kept outside: vehicle, job card, service type, mechanic, phone) ---- */
 const JRT=[["I","FSC I"],["II","FSC II"],["III","FSC III"],["IV","FSC IV"],["P","P (paid)"],["G","G (general)"],["E","E"],["A","A (accidental)"],["J","J (joyride)"],["CK","Checkup / no JC"],["NP","N.P cover"],["UPD","Update"]];
 const jrtL=t=>(JRT.find(x=>x[0]===t)||[t,t||"–"])[1],jrFSC=t=>["I","II","III","IV"].includes(t);
-let jregD="",jregV="day",jregM="",JREGR=null,jregPh="";
+let jregD="",jregV="gate",jregM="",JREGR=null,jregPh="";
 const jregRows=d=>((D.jreg||{})[d]||{}).rows||[];
 const jregAll=m=>Object.values(D.jreg||{}).filter(x=>String(x.date||"").startsWith(m)).flatMap(x=>(x.rows||[]).map((r,i)=>({...r,date:x.date,i})));
 function jregEmp(raw){const k=nz(raw).replace(/\d+/g,""),al=((D.jregm||{}).alias)||{};if(!k)return"";if(al[nz(raw)])return al[nz(raw)];if(al[k])return al[k];const b=(D.emp||[]).map(e=>[e.id,nameSim(raw.replace(/\(.*?\)|\d/g,""),e.name)]).sort((a,b)=>b[1]-a[1])[0];return b&&b[1]>=.7?b[0]:""}
 const jregMechs=r=>String(r.mech||"").split(/[,&+\/]| and /i).map(x=>x.trim()).filter(x=>x&&x!=="-"&&x!=="—");
-function jregWho(jc,date){jc=String(jc||"").replace(/^0+/,"");if(!jc)return{emp:"",raw:""};for(const x of Object.values(D.jreg||{})){const r=(x.rows||[]).find(r=>String(r.jc||"").replace(/^0+/,"")===jc&&!r.cancel);if(r){const M=jregMechs(r);return{emp:M.length?jregEmp(M[0]):"",raw:r.mech||""}}}return{emp:"",raw:""}}
+function jregWho(jc,date){jc=String(jc||"").replace(/^0+/,"");if(!jc)return{emp:"",raw:""};const g=(D.gate||[]).find(x=>!x.cancel&&String(x.jc||"").replace(/^0+/,"")===jc&&x.mech);if(g)return{emp:(D.emp||[]).some(e=>e.id===g.mech)?g.mech:jregEmp(g.mname||""),raw:g.mname||""};for(const x of Object.values(D.jreg||{})){const r=(x.rows||[]).find(r=>String(r.jc||"").replace(/^0+/,"")===jc&&!r.cancel);if(r){const M=jregMechs(r);return{emp:M.length?jregEmp(M[0]):"",raw:r.mech||""}}}return{emp:"",raw:""}}
 function jregDms(r,date){if(!r.jc)return null;try{return wsFind(r.jc,date)}catch(e){return null}}
 function jregHtml(){if(!jregD)jregD=today();if(!jregM)jregM=today().slice(0,7);const own=!PARTNER();
-  const head=`<div class="row" style="flex-wrap:wrap"><span class="seg">${[["day","📅 Day"],["mon","👥 Month – by mechanic"],["set","⚙ Rates & names"]].map(([v,l])=>`<button class="${jregV===v?"on":""}" onclick="jregV='${v}';render()">${l}</button>`).join("")}</span>
+  const head=`<div class="row" style="flex-wrap:wrap"><span class="seg">${[["gate","🚪 Gate entry"],["cb","🔁 Comebacks & time"],["day","📅 Day (register)"],["mon","👥 Month – by mechanic"],["set","⚙ Rates & names"]].map(([v,l])=>`<button class="${jregV===v?"on":""}" onclick="jregV='${v}';render()">${l}</button>`).join("")}</span>
    ${jregV==="day"?`<input type="date" value="${jregD}" onchange="jregD=this.value;render()" style="width:auto"><button class="btn g s" onclick="jregD=iso(new Date(new Date(jregD).getTime()-864e5));render()">◀</button><button class="btn g s" onclick="jregD=iso(new Date(new Date(jregD).getTime()+864e5));render()">▶</button>`:jregV==="mon"?`<input type="month" value="${jregM}" onchange="jregM=this.value;render()" style="width:auto">`:""}
    <span style="margin-left:auto"></span>${own?`<label class="btn s" style="cursor:pointer" title="Photos of the Job Register pages">📷 Read register pages<input type="file" accept="image/*" multiple style="display:none" onchange="jregPhoto(this.files);this.value=''"></label>`:""}</div>${jregPh?`<div class="note" style="margin:6px 0">${jregPh}</div>`:""}${JREGR?jregReview():""}`;
+  if(jregV==="gate")return head+`<div id="gate_box" style="margin-top:8px">${gateHtml()}</div>`;
+  if(jregV==="cb")return head+gateReport();
   if(jregV==="set")return head+jregSet();
   if(jregV==="mon")return head+jregMon();
   const R=jregRows(jregD),cnt={};R.filter(r=>!r.cancel).forEach(r=>{const k=jrFSC(r.type)?"FSC":r.type||"–";cnt[k]=(cnt[k]||0)+1});
@@ -2225,6 +2227,62 @@ function jregReview(){return`<div class="card" style="margin-top:8px;border-colo
 async function jregRevSave(){const L=JREGR.filter(d=>d.on);if(!L.length)return alert("Nothing ticked");const W=[],M={};L.forEach(d=>{(M[d.date]=M[d.date]||[]).push(...d.rows)});Object.entries(M).map(([date,rows])=>({date,rows})).forEach(d=>{const doc={date:d.date,rows:d.rows.map(r=>({...r,jc:String(r.jc||"").replace(/\D/g,""),vno:String(r.vno||"").toUpperCase()})),src:"photo",at:Date.now(),by:ME};D.jreg={...(D.jreg||{}),[d.date]:doc};W.push(["set","jreg",d.date,doc])});
   save();if(await dbCommit(W)){toast(`✔ ${W.length} days saved`);jregD=L[0].date;jregV="day";JREGR=null;jregPh="";render()}}
 function jreg(){$("app").innerHTML=jregHtml()}
+/* ---- 🚪 Gate entry: vehicle in → given to a mechanic (time) → handed back (time); repeat visits & comebacks ---- */
+const GK=['id','by','date','vno','ph','name','cmp','jc','mech','mname','tIn','tGive','tBack','note','cancel','at','ed'];
+let GATE={L:[],emps:[],staff:false,day:"",edit:""},gateQ="";
+const gvn=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const gT=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}):"";
+const gMin=(a,b)=>a&&b?Math.max(0,Math.round((b-a)/6e4)):null,gDur=m=>m==null?"":m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m";
+function gateAll(){return GATE.staff?GATE.L:(D.gate||[])}
+function gateEmps(){return GATE.staff?GATE.emps:atEmps().map(e=>[e.id,e.name,e.role||""])}
+const gateWords=t=>new Set(String(t||"").toLowerCase().replace(/[^a-z\u0900-\u097f ]/g," ").split(/\s+/).filter(w=>w.length>=3&&!["the","and","nahi","hai","problem","check","checkup","service","bike"].includes(w)));
+function gatePrev(x,days){const v=gvn(x.vno);if(v.length<4)return[];return gateAll().filter(y=>y.id!==x.id&&!y.cancel&&gvn(y.vno)===v&&(y.date||"")<=(x.date||"")&&(y.tIn||0)<(x.tIn||Date.now())&&(!days||diff(y.date)-diff(x.date)<=days)).sort((a,b)=>(b.tIn||0)-(a.tIn||0))}
+function gateSame(a,b){const A=gateWords(a),B=gateWords(b);for(const w of A)if(B.has(w))return true;return false}
+async function gateStaff(){GATE.staff=true;const{F}=FB;screen(`<div class="empty">⏳ Loading…</div>`);
+  try{const c=await F.getDoc(R_("dcfg","cfg"));GATE.emps=(c.exists()?c.data().emps:[])||[];const from=iso(new Date(Date.now()-150*864e5));
+    UNSUB.push(F.onSnapshot(F.query(C_("gate"),F.where("date",">=",from)),snap=>{GATE.L=snap.docs.map(d=>d.data());const e=$("gate_box");if(e)e.innerHTML=gateHtml();else gateStaffUI()},err=>{screen(`<h2 style="margin-top:0">Gate entry not allowed yet</h2><p>The owner has to publish the new Firebase Rules once (Staff logins → Rules).</p><button class="btn" onclick="dailyStaffStart()">← Back</button>`)}))}
+  catch(e){screen(`<h2 style="margin-top:0">Gate entry not allowed yet</h2><p>The owner has to publish the new Firebase Rules once.</p><button class="btn" onclick="dailyStaffStart()">← Back</button>`)}}
+function gateStaffUI(){$("app").innerHTML=`<div style="max-width:680px;margin:0 auto"><div class="row" style="margin:0 0 8px"><h2 style="margin:0">🚪 Gate / job entry</h2><button class="btn g s" style="margin-left:auto" onclick="GATE.staff=false;dailyStaffStart()">📨 Evening report</button></div><div id="gate_box">${gateHtml()}</div></div>`}
+function gateHtml(){const t=GATE.day||today(),L=gateAll().filter(x=>x.date===t).sort((a,b)=>(b.tIn||0)-(a.tIn||0)),E=gateEmps(),mechs=E.filter(e=>/mech|tech|work/i.test(e[2]||"")).concat(E.filter(e=>!/mech|tech|work/i.test(e[2]||"")));
+  const wait=L.filter(x=>!x.cancel&&!x.tGive),withM=L.filter(x=>!x.cancel&&x.tGive&&!x.tBack),done=L.filter(x=>!x.cancel&&x.tBack);
+  const card=x=>{const pv=gatePrev(x,30)[0],rp=pv?`<div class="note" style="margin:4px 0;padding:4px 8px">🔁 <b>Came again</b> – ${fd(pv.date)}${pv.mname?` · ${esc(pv.mname)}`:""}${pv.cmp?` · “${esc(pv.cmp)}”`:""}${x.cmp&&pv.cmp&&gateSame(x.cmp,pv.cmp)?` · <b class="neg">same complaint</b>`:""}</div>`:"";
+    return`<div class="card" style="margin:6px 0;${x.cancel?"opacity:.5":""}"><div class="row" style="margin:0;justify-content:space-between;flex-wrap:wrap"><div><b style="font-size:17px">${esc(x.vno)}</b> ${x.jc?`<span class="pill p-b">JC ${esc(x.jc)}</span>`:""} ${x.cancel?`<span class="pill p-r">Cancelled</span>`:""}<div class="muted">${esc(x.name||"")} ${x.ph?"· "+esc(x.ph):""}${x.cmp?` · <b>${esc(x.cmp)}</b>`:""}</div></div>
+      <div class="muted" style="text-align:right;font-size:13px">In ${gT(x.tIn)}${x.tGive?`<br>→ ${esc(x.mname||"")} ${gT(x.tGive)}`:""}${x.tBack?`<br>✔ back ${gT(x.tBack)} · <b>${gDur(gMin(x.tGive,x.tBack))}</b>`:x.tGive?`<br><b>${gDur(gMin(x.tGive,Date.now()))}</b> so far`:""}</div></div>${rp}
+      ${x.cancel?"":!x.tGive?`<div style="margin-top:6px"><span class="muted">Give to mechanic:</span><div class="row" style="flex-wrap:wrap;gap:6px;margin:4px 0 0">${mechs.map(e=>`<button class="btn g" onclick="gateGive('${jsq(x.id)}','${jsq(e[0])}','${jsq(e[1])}')">${esc(e[1])}</button>`).join("")}</div></div>`:!x.tBack?`<div class="row" style="margin:6px 0 0;flex-wrap:wrap"><button class="btn" onclick="gateBack('${jsq(x.id)}')">✔ Handed over (work done)</button></div>`:""}
+      <div class="row" style="margin:6px 0 0;gap:6px"><button class="btn g s" onclick="gateForm('${jsq(x.id)}')">✎ Edit</button></div></div>`};
+  return`<div class="row" style="flex-wrap:wrap"><input type="date" value="${t}" onchange="GATE.day=this.value;gateRe()" style="width:auto"><span class="pill p-w">${wait.length} waiting</span><span class="pill p-b">${withM.length} with mechanic</span><span class="pill p-ok">${done.length} done</span><button class="btn" style="margin-left:auto" onclick="gateForm('')">＋ Vehicle came in</button></div>
+   ${L.length?[["⏳ Waiting – give to a mechanic",wait],["🔧 With mechanic",withM],["✔ Done",done],["Cancelled",L.filter(x=>x.cancel)]].filter(g=>g[1].length).map(([h,A])=>`<h3 style="margin:12px 0 4px">${h}</h3>${A.map(card).join("")}`).join(""):`<div class="card empty" style="margin-top:8px">No vehicle entered on ${fd(t)}. Press <b>＋ Vehicle came in</b>.</div>`}`}
+function gateRe(){if(GATE.staff){const e=$("gate_box");if(e)e.innerHTML=gateHtml()}else render()}
+function gateForm(id){const x=gateAll().find(y=>y.id===id)||{date:GATE.day||today()};
+  open(id?"✎ Edit vehicle":"＋ Vehicle came in",`<div class="form"><div><label>Vehicle no. *</label><input id="gt_v" value="${esc(x.vno||"")}" placeholder="HR02AV9123" oninput="gateHint()" style="text-transform:uppercase"></div><div><label>Customer phone</label><input id="gt_p" type="tel" inputmode="numeric" value="${esc(x.ph||"")}"></div>
+   <div><label>Customer name</label><input id="gt_n" value="${esc(x.name||"")}"></div><div><label>Job card no.</label><input id="gt_j" inputmode="numeric" value="${esc(x.jc||"")}"></div>
+   <div style="grid-column:1/-1"><label>Complaint / work (2–3 words)</label><input id="gt_c" value="${esc(x.cmp||"")}" placeholder="brake loose, not starting, noise, service…"></div>
+   ${id?`<div><label>In time</label><input id="gt_ti" type="time" value="${x.tIn?new Date(x.tIn).toTimeString().slice(0,5):""}"></div><div><label>Given to mechanic at</label><input id="gt_tg" type="time" value="${x.tGive?new Date(x.tGive).toTimeString().slice(0,5):""}"></div><div><label>Handed back at</label><input id="gt_tb" type="time" value="${x.tBack?new Date(x.tBack).toTimeString().slice(0,5):""}"></div>
+   <div><label>Mechanic</label><select id="gt_m"><option value="">—</option>${gateEmps().map(e=>`<option value="${esc(e[0])}" ${x.mech===e[0]?"selected":""}>${esc(e[1])}</option>`).join("")}</select></div><div><label style="cursor:pointer;margin-top:22px"><input id="gt_x" type="checkbox" style="width:auto" ${x.cancel?"checked":""}> Cancelled</label></div>`:""}</div>
+   <div id="gt_hint" style="margin-top:6px"></div><div class="row" style="margin-top:10px"><button class="btn" onclick="gateSave('${jsq(id||"")}')">💾 Save</button></div>`);gateHint()}
+function gateHint(){const e=$("gt_hint"),v=gvn(($("gt_v")||{}).value);if(!e)return;if(v.length<5){e.innerHTML="";return}const P=gateAll().filter(y=>!y.cancel&&gvn(y.vno)===v).sort((a,b)=>(b.tIn||0)-(a.tIn||0)).slice(0,4);
+  if(!P.length){e.innerHTML=`<span class="muted">First visit of this vehicle (in the app).</span>`;return}const p=P[0];if(p.ph&&!$("gt_p").value)$("gt_p").value=p.ph;if(p.name&&!$("gt_n").value)$("gt_n").value=p.name;
+  e.innerHTML=`<div class="note">🔁 <b>Came before:</b> ${P.map(y=>`${fd(y.date)}${y.mname?` – ${esc(y.mname)}`:""}${y.cmp?` – “${esc(y.cmp)}”`:""}`).join(" · ")}${diff(p.date)<=30?` · <b class="neg">within ${diff(p.date)} days</b>`:""}</div>`}
+const gTm=(d,v,old)=>{if(!v)return 0;const[h,m]=v.split(":").map(Number);const x=new Date(d+"T00:00");x.setHours(h,m,0,0);return x.getTime()};
+async function gateSave(id){const old=gateAll().find(y=>y.id===id),vno=gvn($("gt_v").value);if(vno.length<4)return alert("Enter the vehicle number");
+  const x={...(old||{id:uid(),by:ME,date:GATE.day||today(),tIn:Date.now()}),vno,ph:$("gt_p").value.replace(/\D/g,"").slice(-10),name:$("gt_n").value.trim(),jc:$("gt_j").value.replace(/\D/g,""),cmp:$("gt_c").value.trim(),at:Date.now(),ed:ME};
+  if(old){const d=x.date;x.tIn=gTm(d,$("gt_ti").value)||x.tIn;x.tGive=gTm(d,$("gt_tg").value)||0;x.tBack=gTm(d,$("gt_tb").value)||0;const m=$("gt_m").value;x.mech=m;x.mname=m?((gateEmps().find(e=>e[0]===m)||[])[1]||""):"";x.cancel=$("gt_x").checked}
+  Object.keys(x).forEach(k=>{if(!GK.includes(k))delete x[k]});dlg.close();await gatePut(x)}
+async function gatePut(x){if(GATE.staff){const i=GATE.L.findIndex(y=>y.id===x.id);if(i>=0)GATE.L[i]=x;else GATE.L.push(x);gateRe();try{await FB.F.setDoc(R_("gate",x.id),x);toast("✔ Saved")}catch(e){alert("⚠ Not saved: "+(e.code||e.message))}}
+  else{D.gate=[...(D.gate||[]).filter(y=>y.id!==x.id),x];save();gateRe();if(await dbCommit([["set","gate",x.id,x]]))toast("✔ Saved")}}
+async function gateGive(id,eid,nm){const x={...gateAll().find(y=>y.id===id)};if(!x.id)return;x.mech=eid;x.mname=nm;x.tGive=Date.now();x.at=Date.now();await gatePut(x)}
+async function gateBack(id){const x={...gateAll().find(y=>y.id===id)};if(!x.id)return;if(!x.jc){const j=prompt("Job card no. (leave empty if none)","");if(j===null)return;x.jc=String(j).replace(/\D/g,"")}x.tBack=Date.now();x.at=Date.now();await gatePut(x)}
+function gateReport(){if(!jregM)jregM=today().slice(0,7);const A=(D.gate||[]).filter(x=>!x.cancel),M=A.filter(x=>String(x.date||"").startsWith(jregM)),en=id=>(D.emp.find(e=>e.id===id)||{}).name||"";
+  const by={};M.filter(x=>x.mech).forEach(x=>{const o=by[x.mech]||(by[x.mech]={n:0,mins:[],cb:0,same:0,L:[]});o.n++;const m=gMin(x.tGive,x.tBack);if(m!=null&&m<12*60)o.mins.push(m)});
+  const CB=[];A.forEach(x=>{const p=gatePrev(x,30)[0];if(!p||!String(x.date).startsWith(jregM))return;const same=!!(x.cmp&&p.cmp&&gateSame(x.cmp,p.cmp));CB.push({x,p,same,days:diff(p.date)-diff(x.date)});if(p.mech){const o=by[p.mech]||(by[p.mech]={n:0,mins:[],cb:0,same:0,L:[]});o.cb++;if(same)o.same++}});
+  const cust={};A.forEach(x=>{const v=gvn(x.vno);(cust[v]=cust[v]||[]).push(x)});const often=Object.entries(cust).filter(([v,L])=>L.filter(x=>diff(x.date)<=180).length>=3).sort((a,b)=>b[1].length-a[1].length).slice(0,20);
+  const avg=a=>a.length?Math.round(a.reduce((p,c)=>p+c,0)/a.length):null,slow=M.filter(x=>gMin(x.tGive,x.tBack)!=null).sort((a,b)=>gMin(b.tGive,b.tBack)-gMin(a.tGive,a.tBack)).slice(0,10);
+  return`<div class="row" style="margin-top:8px"><input type="month" value="${jregM}" onchange="jregM=this.value;render()" style="width:auto"><span class="muted">${M.length} vehicles entered at the gate this month</span></div>
+  <div class="card" style="margin-top:8px"><h3 style="margin-top:0">👥 Mechanics – time & comebacks</h3><div class="tw nofl" id="gate_mech">${Object.keys(by).length?table(["Mechanic","Vehicles done","Average time","Came back within 30 days","Same complaint again"],Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([k,o])=>[`<b>${esc(en(k)||k)}</b>`,{n:o.n},{n:gDur(avg(o.mins))},{n:o.cb?`<span class="neg">${o.cb}</span>`:"0"},{n:o.same?`<b class="neg">${o.same}</b>`:"0"}])):`<div class="muted">No vehicles given to mechanics this month yet.</div>`}</div>
+   <p class="muted" style="margin:6px 0 0">“Came back” is counted on the mechanic who did the earlier visit. <button class="btn g s" onclick="rpDl('gate_mech','Mechanic time and comebacks ${jregM}')">⬇ Excel</button><button class="btn g s" onclick="rpPdfFast('gate_mech','Mechanic time and comebacks ${jregM}')">⬇ PDF</button></p></div>
+  <div class="card" style="margin-top:10px"><h3 style="margin-top:0">🔁 Came again within 30 days <span class="pill ${CB.length?"p-r":"p-ok"}">${CB.length}</span></h3>${CB.length?`<div class="tw nofl">${table(["Vehicle","Earlier visit","Mechanic then","Complaint then","Came again","Complaint now","Days"],CB.sort((a,b)=>b.same-a.same||a.days-b.days).map(c=>[`<b>${esc(c.x.vno)}</b><div class="muted">${esc(c.x.ph||"")}</div>`,fd(c.p.date),esc(c.p.mname||""),esc(c.p.cmp||""),fd(c.x.date),`${esc(c.x.cmp||"")}${c.same?` <b class="neg">same</b>`:""}`,{n:c.days}]))}</div>`:`<div class="muted">None this month.</div>`}</div>
+  <div class="card" style="margin-top:10px"><h3 style="margin-top:0">⏱ Longest time with the mechanic</h3>${slow.length?table(["Date","Vehicle","Mechanic","Given","Back","Time","Complaint"],slow.map(x=>[fd(x.date),esc(x.vno),esc(x.mname||""),gT(x.tGive),gT(x.tBack),{n:`<b>${gDur(gMin(x.tGive,x.tBack))}</b>`},esc(x.cmp||"")])):`<div class="muted">No finished jobs with times yet.</div>`}</div>
+  <div class="card" style="margin-top:10px"><h3 style="margin-top:0">👤 Customers who come often (3+ times in 6 months)</h3>${often.length?table(["Vehicle","Phone","Visits","Complaints"],often.map(([v,L])=>[`<b>${esc(L[0].vno)}</b>`,esc((L.find(x=>x.ph)||{}).ph||""),{n:L.length},L.sort((a,b)=>(a.tIn||0)-(b.tIn||0)).map(x=>`${fd(x.date)}${x.cmp?": "+esc(x.cmp):""}${x.mname?" ("+esc(x.mname)+")":""}`).join("<br>")])):`<div class="muted">None yet.</div>`}</div>`}
 /* ---- 💵 Pay register (like the salary bill book: one page per employee, one line per month) ---- */
 let payEmp="",payFY="",payMode="emp",payM="",PAYR=null,payPh="";
 const payFYs=()=>{const t=today(),y=+t.slice(0,4)-(+t.slice(5,7)<4?1:0);return[y,y-1,y-2]};
@@ -3364,7 +3422,7 @@ function drCalc(){const inA=N(DR.r.cash),out=sum(DR.exp,x=>N(x.amt))+sum(DR.dep,
 function drUI(){const c=DR.cfg,me=DR.me,ro=DR.ok?"disabled":"",H=c.hold||{owner:"Owner"},banks=c.banks||[],T=today(),yd=(()=>{const x=new Date(T);x.setDate(x.getDate()-1);return iso(x)})();
   const myT=(c.tasks||[]).filter(t=>!t[1]||!String(t[1]).startsWith("desk:")||t[1]==="desk:"+DR.r.desk),inp=(id,v,ph,ty)=>`<input id="${id}" ${ty?`type="${ty}" inputmode="numeric"`:""} value="${esc(v==null?"":v)}" placeholder="${esc(ph||"")}" ${ro} oninput="drRead();drSum()">`;
   $("app").innerHTML=`<div style="max-width:620px;margin:0 auto">
-  <h2 style="margin:0">📨 Evening report</h2><p class="muted" style="margin:2px 0 8px">${esc(DR.r.name)} · ${DESK[DR.r.desk]||""}${DR.stock?` · <a href="#" onclick="stockStaffStart();return false">📦 Stock count</a>`:""}</p>
+  <h2 style="margin:0">📨 Evening report</h2><p class="muted" style="margin:2px 0 8px">${esc(DR.r.name)} · ${DESK[DR.r.desk]||""}${DR.stock?` · <a href="#" onclick="stockStaffStart();return false">📦 Stock count</a>`:""} · <a href="#" onclick="gateStaff();return false"><b>🚪 Gate / job entry</b></a></p>
   <div class="row" style="margin:0 0 8px"><span class="seg"><button class="${DR.dt===T?"on":""}" onclick="dailyStaffStart('${T}')">Today</button><button class="${DR.dt===yd?"on":""}" onclick="dailyStaffStart('${yd}')">Yesterday</button></span><b>${fd(DR.dt)}</b></div>
   ${DR.ok?`<div class="note" style="background:#e8f5e9">✔ The owner has accepted this report. It cannot be changed now.</div>`:DR.sent?`<div class="note">Sent. You can still change it until the owner accepts it.</div>`:""}
   <div class="card"><h3 style="margin-top:0">💵 Money today</h3><div class="g2"><div><label>Cash received today ₹</label>${inp("dr_cash",DR.r.cash,"0","number")}</div><div><label>Online / UPI received today ₹</label>${inp("dr_online",DR.r.online,"0","number")}</div>
@@ -3509,6 +3567,14 @@ service cloud.firestore {
         && !('ok' in resource.data)
         && request.resource.data.by == request.auth.token.email
         && request.resource.data.keys().hasOnly([${L(DRK)}]);
+    }
+    // Gate / job entry (vehicle in → given to mechanic → handed back)
+    match /shops/${SHOP}/gate/{id} {
+      allow read: if request.auth != null
+        && request.auth.token.email.lower() in [${L(dls)}];
+      allow create, update: if request.auth != null
+        && request.auth.token.email.lower() in [${L(dls)}]
+        && request.resource.data.keys().hasOnly([${L(GK)}]);
     }`:""}
   }
 }`}
@@ -3588,7 +3654,7 @@ function startOwner(){
   UNSUB.push(F.onSnapshot(C_("emp"),snap=>{D.emp=snap.docs.map(d=>d.data());if(!snap.metadata||!snap.metadata.fromCache)staffSeed();if(BOOTED)refresh()},cErr));
   UNSUB.push(F.onSnapshot(C_("att"),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.m)o[x.m]=x});D.att=o;if(BOOTED)refresh()},cErr));
   UNSUB.push(F.onSnapshot(C_("wsd"),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.date)o[x.date]=x});D.wsd=o;if(BOOTED)refresh()},cErr));
-  UNSUB.push(F.onSnapshot(R_("meta","pos"),d=>{D.pos=d.exists()?d.data():{};if(BOOTED&&tab==="pos")refresh()},e=>console.warn("pos",e)));   UNSUB.push(F.onSnapshot(C_("jreg"),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.date)o[x.date]=x});D.jreg=o;if(BOOTED&&tab==="jreg")refresh()},e=>console.warn("jreg",e)));   UNSUB.push(F.onSnapshot(R_("meta","jreg"),d=>{D.jregm=d.exists()?d.data():{};if(BOOTED&&tab==="jreg")refresh()},e=>console.warn("jregm",e)));   UNSUB.push(F.onSnapshot(C_("payr"),snap=>{D.payr=snap.docs.map(d=>d.data());if(BOOTED&&tab==="att"&&atView==="pay")refresh()},e=>console.warn("payr",e)));   UNSUB.push(F.onSnapshot(C_("papr"),snap=>{D.papr=snap.docs.map(d=>d.data());if(BOOTED&&tab==="ppr")refresh()},e=>console.warn("papr",e)));   UNSUB.push(F.onSnapshot(C_("dbk"),snap=>{D.dbk=snap.docs.map(d=>d.data());if(!ready.d){ready.d=1;go1()}else refresh()},cErr));
+  UNSUB.push(F.onSnapshot(R_("meta","pos"),d=>{D.pos=d.exists()?d.data():{};if(BOOTED&&tab==="pos")refresh()},e=>console.warn("pos",e)));   UNSUB.push(F.onSnapshot(C_("gate"),snap=>{D.gate=snap.docs.map(d=>d.data());if(BOOTED&&tab==="jreg")refresh()},e=>console.warn("gate",e)));   UNSUB.push(F.onSnapshot(C_("jreg"),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.date)o[x.date]=x});D.jreg=o;if(BOOTED&&tab==="jreg")refresh()},e=>console.warn("jreg",e)));   UNSUB.push(F.onSnapshot(R_("meta","jreg"),d=>{D.jregm=d.exists()?d.data():{};if(BOOTED&&tab==="jreg")refresh()},e=>console.warn("jregm",e)));   UNSUB.push(F.onSnapshot(C_("payr"),snap=>{D.payr=snap.docs.map(d=>d.data());if(BOOTED&&tab==="att"&&atView==="pay")refresh()},e=>console.warn("payr",e)));   UNSUB.push(F.onSnapshot(C_("papr"),snap=>{D.papr=snap.docs.map(d=>d.data());if(BOOTED&&tab==="ppr")refresh()},e=>console.warn("papr",e)));   UNSUB.push(F.onSnapshot(C_("dbk"),snap=>{D.dbk=snap.docs.map(d=>d.data());if(!ready.d){ready.d=1;go1()}else refresh()},cErr));
   UNSUB.push(F.onSnapshot(C_("old"),snap=>{D.old=snap.docs.map(d=>d.data());if(!ready.o){ready.o=1;go1()}else refresh()},cErr));
   UNSUB.push(F.onSnapshot(C_("areg"),snap=>{D.areg=snap.docs.map(d=>d.data());if(!ready.a){ready.a=1;go1()}else refresh()},cErr));
   UNSUB.push(F.onSnapshot(C_("fin"),snap=>{D.fin=snap.docs.map(d=>d.data());if(!ready.f){ready.f=1;go1()}else refresh()},cErr));
