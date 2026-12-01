@@ -148,7 +148,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 1 Dec – 35</span></small></div>
+  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 1 Dec – 36</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -2200,7 +2200,7 @@ function wsk(){if(!wsMon)wsMon=today().slice(0,7);
   <div class="grid"><div class="card stat"><div class="l">Days</div><div class="n">${L.length}</div></div><div class="card stat"><div class="l">Job cards</div><div class="n">${sum(L,d=>d.jobs.length)}</div></div>
   <div class="card stat"><div class="l">Online</div><div class="n">${lakh(sum(B,x=>x.b.sumO))}</div></div><div class="card stat"><div class="l">Cash</div><div class="n">${lakh(sum(B,x=>x.b.sumC))}</div><div class="s">Expenses ${rs(sum(B,x=>x.b.ex))} · In hand ${lakh(sum(B,x=>x.b.net))}</div></div>
   <div class="card stat"><div class="l">To check</div><div class="n ${sum(B,x=>x.b.issues)?"neg":""}">${sum(B,x=>x.b.issues)}</div><div class="s">DMS mismatch (service + counter)</div></div></div>
-  <div style="margin-top:12px">${L.length?table(["Date","Job","Online","Cash","Expenses","Cash in hand","Check",""],B.map(({d,b})=>[fd(d.date),{n:d.jobs.length},{n:rs(b.sumO)},{n:rs(b.sumC)},{n:rs(b.ex)},{n:`<b>${rs(b.net)}</b>`},b.issues?`<span class="pill p-r">${b.issues}</span>`:`<span class="pill p-ok">✔</span>`,`<button class="btn g s" onclick="wsOpen('${jsq(d.date)}')">View</button>`])):`<div class="card empty">No workshop account for this month yet. Upload Excel or a photo above.</div>`}</div><div id="ws_one" style="margin-top:12px"></div>`}
+  <div style="margin-top:12px">${L.length?table(["Date","Job","Online","Cash","Expenses","Cash in hand","Check",""],B.map(({d,b})=>[fd(d.date),{n:d.jobs.length},{n:rs(b.sumO)},{n:rs(b.sumC)},{n:rs(b.ex)},{n:`<b>${rs(b.net)}</b>`},b.issues?`<span class="pill p-r">${b.issues}</span>`:`<span class="pill p-ok">✔</span>`,`<button class="btn g s" onclick="wsOpen('${jsq(d.date)}')">View</button> <button class="btn s" onclick="eveOpen('${jsq(d.date)}','ws')">🧾 Evening account</button>`])):`<div class="card empty">No workshop account for this month yet. Upload Excel or a photo above.</div>`}</div><div id="ws_one" style="margin-top:12px"></div>`}
 function wsOpen(date){const d=D.wsd[date];if(d)$("ws_one").innerHTML=wsDayHtml(d,-1,true)}
 
 /* ================= Attendance register + salary ================= */
