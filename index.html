@@ -123,7 +123,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 1 Dec – 8</span></small></div>
+  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 1 Dec – 9</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -1825,7 +1825,7 @@ async function dbSaveRow(i){const r=DB[i];if(!r||!dbRowOk(r))return;if(!r.date)r
 async function dbUnsave(i){const r=DB[i],x=D.dbk.find(e=>e.id===r.savedId);
   if(x){const t=dbMadeTxt([x]);if(!confirm(`Undo the save of this line?${x.chKey?"\n• The amount added to the challan will be removed":""}${t?"\n"+t:""}`))return;const W=[];dbUndoRec(x,W);save();await dbCommit(W)}
   r.saved=false;r.savedId=null;r.manualInc=false;dbPh="";dbBuild();nav();dbk()}
-async function dbCommit(W){if(!FB||!W.length)return true;setSync("⏳ Saving…");try{for(let i=0;i<W.length;i+=400){const b=FB.F.writeBatch(FB.db);W.slice(i,i+400).forEach(([op,c,id,o])=>op==="del"?b.delete(R_(c,sid(id))):b.set(R_(c,sid(id)),JSON.parse(JSON.stringify({...o,by:o.by||ME}))));await b.commit()}setSync("☁ Synced · "+ME);return true}
+async function dbCommit(W){if(!FB||!W.length)return true;setSync("⏳ Saving…");try{for(let i=0;i<W.length;i+=400){const b=FB.F.writeBatch(FB.db);W.slice(i,i+400).forEach(([op,c,id,o])=>{if(op!=="del"&&c==="chal"&&o&&!o.key)o.key=id});W.slice(i,i+400).forEach(([op,c,id,o])=>op==="del"?b.delete(R_(c,sid(id))):b.set(R_(c,sid(id)),JSON.parse(JSON.stringify({...o,by:o.by||ME}))));await b.commit()}setSync("☁ Synced · "+ME);return true}
   catch(e){cErr(e);alert("⚠ Cloud save failed ("+(e.code||e.message||e)+").\nReload the page and save the same line again.");return false}}
 const DB_MADE={fin:"Finance file",old:"Old bike",exp:"Money & Expenses entry",finpay:"Finance khata entry",chal:"Challan record"};
 function dbReview(){const L=DB.filter(dbOk),S=L.filter(r=>r.kind==="sale"),M=L.filter(dbIsMoney),O=L.filter(r=>r.kind==="oldsale"),X=DB.filter(r=>!r.saved&&!r.removed&&!dbOk(r));
@@ -3732,7 +3732,7 @@ function startOwner(){
     if(!ready.m){ready.m=1;go1()}else{save();refresh()}
   },cErr));
   UNSUB.push(F.onSnapshot(C_("dupok"),snap=>{const o={};snap.docs.forEach(d=>{o[d.data().key]=1});D.dupok=o;if(!ready.k){ready.k=1;go1()}else refresh()},cErr));
-  UNSUB.push(F.onSnapshot(C_("chal"),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data();o[x.key]=x});D.chal=o;if(!ready.h){ready.h=1;go1()}else refresh()},cErr));
+  UNSUB.push(F.onSnapshot(C_("chal"),snap=>{const o={};snap.docs.forEach(d=>{const x=d.data(),k=x.key||x.no||d.id;if(!x.key)x.key=k;o[k]=o[k]?{...o[k],...x}:x});D.chal=o;if(!ready.h){ready.h=1;go1()}else refresh()},cErr));
   UNSUB.push(F.onSnapshot(C_("stkl"),snap=>{const lists={};snap.docs.forEach(d=>{const x=d.data();if(!x||!x.id||!x.j||!x.title)return;let items=[];try{items=JSON.parse(x.j)}catch(e){}lists[x.id]={...x,items}});D.stkl={lists};if(BOOTED&&tab==="stk")refresh()},cErr));
   UNSUB.push(F.onSnapshot(C_("stkc"),snap=>{D.stkc=snap.docs.map(d=>d.data());if(BOOTED&&tab==="stk")refresh()},cErr));
   UNSUB.push(F.onSnapshot(R_("meta","staff"),d=>{D.staff=d.exists()?d.data():{};if(BOOTED){nav();if(tab==="stk"||tab==="lgn"||(PARTNER()&&CTRL_TABS.includes(tab)))refresh()}},cErr));
