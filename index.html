@@ -130,6 +130,7 @@ th{background:#fafafb;font-size:12px;color:var(--mute);font-weight:600;position:
 dialog{border:0;border-radius:14px;padding:0;max-width:760px;width:96%}
 dialog .hd{background:var(--red);color:#fff;padding:12px 16px;font-weight:600;display:flex;justify-content:space-between}
 dialog .bd{padding:16px;max-height:80vh;overflow:auto}
+dialog .bd .tw{max-height:none;overflow:visible}dialog .bd .tw table{width:100%}dialog .bd .tw td:last-child,dialog .bd .tw th:last-child{padding-right:16px}th.num{text-align:right}dialog .bd .tw tr:last-child td{background:#fafafa}
 .drop{border:2px dashed #cfcfd6;border-radius:12px;padding:26px;text-align:center;background:#fff;cursor:pointer}
 .drop.over{border-color:var(--red);background:#fff5f5}
 .note{background:#fff8e6;border:1px solid #f1d9a0;border-radius:10px;padding:10px 12px;font-size:13px}
@@ -148,7 +149,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 1 Dec – 37</span></small></div>
+  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 1 Dec – 38</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -1472,7 +1473,7 @@ function veh(){
     ${old.length?`<div class="note" style="margin-top:12px"><b>${old.length} vehicles</b> were bought before ${fd(firstSale())} (when the sales file starts), so the app cannot tell if they are sold. They are left out of stock. Import the older Vehicle Sales file to clear them.</div>`:""}`;
   }
 }
-function table(h,rows,total){return rows.length?`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>typeof c==="object"&&c!==null?`<td class="num">${c.n}</td>`:`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>${total>rows.length?`<p class="muted">Showing ${rows.length} of ${total}. Use search to narrow.</p>`:""}`:`<div class="card empty">Nothing to show.</div>`}
+function table(h,rows,total){const nc=h.map((x,i)=>rows.some(r=>typeof r[i]==="object"&&r[i]!==null));return rows.length?`<div class="tw"><table><tr>${h.map((x,i)=>`<th${nc[i]?' class="num"':""}>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>typeof c==="object"&&c!==null?`<td class="num">${c.n}</td>`:`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>${total>rows.length?`<p class="muted">Showing ${rows.length} of ${total}. Use search to narrow.</p>`:""}`:`<div class="card empty">Nothing to show.</div>`}
 function refocus(el){const p=el.placeholder;setTimeout(()=>{const n=[...document.querySelectorAll("input")].find(i=>i.placeholder===p);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},0)}
 
 /* ---------- service ---------- */
