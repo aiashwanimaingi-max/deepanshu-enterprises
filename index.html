@@ -145,7 +145,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 1 Dec – 19</span></small></div>
+  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 1 Dec – 21</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -910,11 +910,20 @@ const bankList=()=>{const L=((D.banks&&D.banks.list)||[]).filter(Boolean);return
 const bankOf=label=>{const t=nz(label||"");if(!t)return"";return bankList().find(b=>t.includes(nz(b))||nz(b).includes(t))||""};
 async function bankAdd(){const v=(prompt("New bank name (short, e.g. SBI, HDFC, PNB 2)")||"").trim().toUpperCase();if(!v)return null;const L=bankList();if(!L.some(b=>nz(b)===nz(v))){D.banks={list:[...L,v]};save();await dbCommit([["set","meta","banks",D.banks]])}bkSel=v;render();return v}
 async function bankRemove(b){const n=((D.bank&&D.bank.stmt)||[]).filter(x=>x.bank===b).length;if(!confirm(`Remove bank ${b} from the list?${n?`\n(its ${n} statement lines stay)`:""}`))return;D.banks={list:bankList().filter(x=>x!==b)};save();await dbCommit([["set","meta","banks",D.banks]]);if(bkSel===b)bkSel="";render()}
-async function bankFile(inp){const BK=bkSel||bankList()[0];const f=inp.files[0];inp.value="";if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});let got=[],gotD=[];
-  wb.SheetNames.forEach(n=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:"",raw:true});const hi=rows.findIndex(r=>r.some(c=>/date/i.test(String(c)))&&r.some(c=>/credit|deposit|\bcr\b/i.test(String(c))));if(hi<0)return;
-    const H=rows[hi].map(c=>String(c).trim()),ix=re=>H.findIndex(h=>re.test(h)),dI=ix(/^(txn |transaction |value )?date/i)>=0?ix(/^(txn |transaction |value )?date/i):ix(/date/i),cI=ix(/credit|deposit|\bcr\b/i),wI=ix(/debit|withdraw|\bdr\b/i),nI=ix(/narration|description|particular|remark|details/i),rI=ix(/ref|chq|cheque|utr/i);
-    rows.slice(hi+1).forEach((r,k)=>{const a=N(String(r[cI]).replace(/[,₹\s]|cr/gi,"")),d=pDate(r[dI]);if(a>0&&d)got.push({bank:BK,id:"b"+nz(BK).slice(0,6)+d.replace(/-/g,"")+"_"+Math.round(a*100)+"_"+nz(String(r[nI]||"")+String(r[rI]||"")).slice(0,24)+"_"+k,date:d,amt:a,desc:String(r[nI]||"").trim().slice(0,120),ref:String(r[rI]||"").trim().slice(0,40)});const w=wI>=0?N(String(r[wI]).replace(/[,₹\s]|dr/gi,"")):0;if(w>0&&d)gotD.push({bank:BK,id:"d"+nz(BK).slice(0,6)+d.replace(/-/g,"")+"_"+Math.round(w*100)+"_"+nz(String(r[nI]||"")+String(r[rI]||"")).slice(0,24)+"_"+k,date:d,amt:w,desc:String(r[nI]||"").trim().slice(0,120),ref:String(r[rI]||"").trim().slice(0,40)})})});
-  if(!got.length&&!gotD.length)return alert("No credit entries found. The file needs columns like Date, Narration and Credit / Deposit.");
+async function xlsRead(f){return /\.(csv|txt)$/i.test(f.name)?XLSX.read(await f.text(),{type:"string",raw:true}):XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true})}
+async function bankFile(inp){const BK=bkSel||bankList()[0];const f=inp.files[0];inp.value="";if(!f)return;try{const csv=/\.(csv|txt)$/i.test(f.name),wb=csv?XLSX.read(await f.text(),{type:"string",raw:true}):XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});let got=[],gotD=[];const card=isCard(BK);
+  wb.SheetNames.forEach(n=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:"",raw:true});const hi=rows.findIndex(r=>r.some(c=>/date/i.test(String(c)))&&r.some(c=>/credit|deposit|\bcr\b|debit|withdraw|amount|amt/i.test(String(c))));if(hi<0)return;
+    const H=rows[hi].map(c=>String(c).trim()),ix=re=>H.findIndex(h=>re.test(h)),dI=ix(/^(txn |transaction |value |tran )?date/i)>=0?ix(/^(txn |transaction |value |tran )?date/i):ix(/date/i),nI=ix(/narration|description|particular|remark|details|merchant/i),rI=ix(/ref|chq|cheque|utr/i);
+    const both=ix(/(debit|dr)\s*\/\s*(credit|cr)|(credit|cr)\s*\/\s*(debit|dr)|^type$|txn type|cr\/dr|dr\/cr/i);
+    let cI=H.findIndex((h,i)=>i!==both&&/credit|deposit|\bcr\b/i.test(h)),wI=H.findIndex((h,i)=>i!==both&&/debit|withdraw|\bdr\b/i.test(h)),aI=H.findIndex((h,i)=>i!==both&&/amount|amt/i.test(h)&&!/balance/i.test(h));
+    const num=v=>{if(typeof v==="number")return v;const t=String(v||"").replace(/[,₹\s]/g,"");const neg=/^-|^\(.*\)$/.test(t);const x=N(t.replace(/[^0-9.]/g,""));return neg?-x:x};
+    const push=(arr,pre,d,a,r,k)=>arr.push({bank:BK,id:pre+nz(BK).slice(0,6)+d.replace(/-/g,"")+"_"+Math.round(a*100)+"_"+nz(String(r[nI]||"")+String(r[rI]||"")).slice(0,24)+"_"+k,date:d,amt:a,desc:String(r[nI]||"").trim().slice(0,120),ref:String(r[rI]||"").trim().slice(0,40)});
+    rows.slice(hi+1).forEach((r,k)=>{const d=pDate(r[dI]);if(!d)return;let cr=0,dr=0;
+      if(cI>=0||wI>=0){cr=cI>=0?Math.abs(num(r[cI])):0;dr=wI>=0?Math.abs(num(r[wI])):0}
+      if(!cr&&!dr&&aI>=0){const raw=String(r[aI]||""),a=num(r[aI]),ind=both>=0?String(r[both]||""):raw;
+        if(/\bcr\b|credit/i.test(ind))cr=Math.abs(a);else if(/\bdr\b|debit/i.test(ind))dr=Math.abs(a);else if(card){if(a>0)dr=a;else cr=-a}else{if(a>0)cr=a;else dr=-a}}
+      if(cr>0)push(got,"b",d,cr,r,k);if(dr>0)push(gotD,"d",d,dr,r,k)})});
+  if(!got.length&&!gotD.length)return alert("No entries found. The file needs a Date column and Credit / Debit (or Amount with Dr / Cr) columns.");
   const old=(D.bank&&D.bank.stmt)||[],kk=b=>(b.bank||"")+"|"+b.date+"|"+b.amt+"|"+b.desc,seen=new Set(old.map(kk)),add=got.filter(b=>!seen.has(kk(b)));
   const oldD=(D.bank&&D.bank.deb)||[],seenD=new Set(oldD.map(kk)),addD=gotD.filter(b=>!seenD.has(kk(b)));D.bank={...(D.bank||{}),stmt:old.concat(add),deb:oldD.concat(addD)};save();await bankPut(new Set([...add,...addD].map(b=>b.date.slice(0,7))));alert(`✔ ${BK}: ${add.length} bank credits${addD.length?` and ${addD.length} debits (payments out)`:""} added${got.length-add.length?` (${got.length-add.length} were already there)`:""}.`);render()}catch(e){alert("File could not be opened: "+e.message)}}
 async function bankPut(months){const S=(D.bank&&D.bank.stmt)||[],S2=(D.bank&&D.bank.deb)||[];await dbCommit([...months].map(m=>{const L=S.filter(b=>b.date.slice(0,7)===m),L2=S2.filter(b=>b.date.slice(0,7)===m);return L.length||L2.length?["set","bank",m,{m,stmt:L,deb:L2}]:["del","bank",m]}))}
@@ -1267,7 +1276,7 @@ function coNorm(c){c=String(c||"").trim();const k=c.toUpperCase().replace(/[^A-Z
   for(const [r,n] of M)if(r.test(k))return n;const hit=coList().find(x=>nz(x)===nz(c));return hit||c.replace(/\s+/g," ").replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase())}
 const vinN=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 function lev(a,b){if(Math.abs(a.length-b.length)>3)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
-async function xlOpen(inp){const f=inp.files[0];inp.value="";if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
+async function xlOpen(inp){const f=inp.files[0];inp.value="";if(!f)return;try{const wb=await xlsRead(f);
   const sh=wb.SheetNames.map(n=>{const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:"",raw:true});const hi=a.findIndex(r=>r.some(c=>hk(c)==="invoice")&&r.some(c=>hk(c)==="name"));return hi<0?null:{n,a,hi}}).filter(Boolean);
   if(!sh.length)return alert("No sheet with Invoice and NAME found in this file");
   XL={file:f.name,sheets:sh,sel:sh[sh.length-1].n,rows:null};xlParse();go("fin");finView="xl";fin()}catch(e){alert("File could not be opened: "+e.message)}}
@@ -2016,7 +2025,7 @@ function wsBuild(d){const jobs=d.jobs.map(j=>{const s=wsFind(j.jc,d.date),got=N(
   const cmiss=PS.filter(p=>!used.has(p.no)),cSheet=sum(cnt,x=>x.amt),cDMS=sum(PS,p=>p.total);
   const cIss=hasPS?cnt.filter(x=>x.st==="r").length+cmiss.length:0;
   return{jobs,miss,cnt,cmiss,cSheet,cDMS,hasPS,cIss,sumO,sumC,ex,net:sumC-ex,issues:jobs.filter(j=>j.st==="r"||j.st==="w").length+miss.length+cIss}}
-async function wsExcel(inp){const f=inp.files[0];inp.value="";if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});let days=[];
+async function wsExcel(inp){const f=inp.files[0];inp.value="";if(!f)return;try{const wb=await xlsRead(f);let days=[];
   wb.SheetNames.forEach(n=>{days=days.concat(wsFromSheet(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:"",raw:true}),f.name))});
   if(!days.length)return alert("No DAY BOOK sheet (JC NO / ONLINE / CASH) found in this file");WSR=(WSR||[]).concat(days);wsPh=`✔ ${days.length} days read (${esc(f.name)})`;wsk()}catch(e){alert("File could not be opened: "+e.message)}}
 async function wsPhoto(files){files=[...files||[]];if(!files.length)return;if(PARTNER())return alert("This option is not available.");const st=h=>{wsPh=h;const e=$("ws_ph");if(e)e.innerHTML=h};
@@ -2930,7 +2939,7 @@ function regFig(g){const dp0=N(g.online)+N(g.cash),fin=N(g.loanGot)||N(g.loan),o
 function vlRegRows(r){const I=regIdx(),dmsNos=new Set(V(D.vs).map(s=>s.no));const usedCh=new Set();V(D.chal).forEach(c=>{if(c.ch&&c.no&&dmsNos.has(c.no))usedCh.add((c.fy||"")+"|"+String(c.ch))});
   return I.L.filter(g=>inR(g.date,r)&&!(g.no&&dmsNos.has(g.no))&&!usedCh.has(g.fy+"|"+String(g.ch))).map(g=>{const f=regFig(g),bad=f.pend>500000,has=regMoney(g);
     return{nod:true,reg:g,s:{no:"",date:g.date,cust:g.name||"",model:g.model||"",vin:g.vin||"",bill:0},c:{ch:String(g.ch)},db:[],dp:f.dp,fin:f.fin,fl:null,finDue:false,old:f.old,bike:0,buy:0,ins:0,rc:0,oth:0,acc:null,accM:false,deal:has?f.deal:0,got:f.dp+f.fin+f.old,due:bad?0:f.pend,due0:f.pend,badDue:bad,pend:bad?0:f.pend,linked:has,manual:false,hasIR:false,filled:false,src:"reg",wk:"r:"+g.id}})}
-async function regImport(inp){const f=inp.files[0];inp.value="";if(!f)return;let wb;try{wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true})}catch(e){return alert("Could not read this file.")}
+async function regImport(inp){const f=inp.files[0];inp.value="";if(!f)return;let wb;try{wb=await xlsRead(f)}catch(e){return alert("Could not read this file.")}
   const out=[];wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:""});const hi=rows.findIndex(r=>r.some(c=>/^name$/i.test(String(c).trim()))&&r.some(c=>/invoice|challan/i.test(String(c))));if(hi<0)return;
     const H=rows[hi].map(h=>String(h||"").trim().toLowerCase()),col=(...re)=>{for(const x of re){const i=H.findIndex(h=>x.test(h));if(i>=0)return i}return -1};
     const C={dt:col(/^date$/),ch:col(/invoice|challan/),nm:col(/^name$/),on:col(/online/),cash:col(/^cash$/),pend:col(/^pending$/),tot:col(/^total$/),loan:col(/^loan amount$/,/^loan/),lg:col(/actual loan/),co:col(/^company$/),model:col(/bike purchased/),omk:col(/^bike$/,/old bike make/),oyr:col(/^model$/,/old bike year/),oreg:col(/old bike no/,/old bike(?! make| year)/),vno:col(/^vehicle no/,/^registration/),opr:col(/^price$/),rem:col(/remark/),vin:col(/vin|chassis/),ph:col(/ph/),adp:col(/actual dp/),aemi:col(/advance emi/),recv:col(/received payment/),diff:col(/difference/)};
@@ -3020,7 +3029,7 @@ async function vlESave(){const {x}=window._vle,a=vlEVals(),isD=!!x.s.no,W=[];
   save();dlg.close();render();await dbCommit(W)}
 /* ---- 🏷 fill challan nos. from an Excel (Challan + DMS Invoice / VIN columns) ---- */
 let CHF=null;
-async function chFillImport(inp){const f=inp.files[0];inp.value="";if(!f)return;if(typeof XLSX==="undefined")return alert("Excel is not ready yet – try again in a few seconds.");let wb;try{wb=XLSX.read(await f.arrayBuffer(),{type:"array"})}catch(e){return alert("Could not read this file.")}chFillRun(wb,f.name)}
+async function chFillImport(inp){const f=inp.files[0];inp.value="";if(!f)return;if(typeof XLSX==="undefined")return alert("Excel is not ready yet – try again in a few seconds.");let wb;try{wb=await xlsRead(f)}catch(e){return alert("Could not read this file.")}chFillRun(wb,f.name)}
 function chFillRun(wb,fname){const rows=[];wb.SheetNames.forEach(sn=>{const R=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:""}),hi=R.findIndex(r=>r.some(c=>/^challan/i.test(String(c).trim()))&&r.some(c=>/^(invoice|dms invoice|vin|chassis)/i.test(String(c).trim())));if(hi<0)return;
     const H=R[hi].map(h=>String(h).trim().toLowerCase()),ix=re=>H.findIndex(h=>re.test(h)),cC=ix(/^challan/),cI=ix(/^(dms )?invoice/),cV=ix(/^(vin|chassis)/),cN=ix(/^(customer|name)/);
     R.slice(hi+1).forEach((r,k)=>{const ch=String(r[cC]??"").trim().replace(/\.0+$/,"");if(!ch)return;rows.push({ch,inv:cI>=0?String(r[cI]||"").trim():"",vin:cV>=0?nVin(r[cV]):"",name:cN>=0?String(r[cN]||"").trim():"",line:hi+k+2,sh:sn})})});
