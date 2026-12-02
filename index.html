@@ -150,7 +150,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 2 Dec – 54</span></small></div>
+  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 2 Dec – 56</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -224,8 +224,14 @@ const REPORTS={
   rc:{name:"Tally – Payment (receipts)",test:h=>h.has("Transaction Type")&&h.has("Voucher Number")&&h.has("Amount")},
   acct:{name:"Tally – Account Master",test:h=>h.has("Group / Category")},
   snap:{name:"Daily Snapshot (Parts / Vehicle / Service)",test:()=>false},
-  wc:{name:"Dealer Claim Report (warranty)",test:h=>h.has("DMS CLAIM NO.")&&h.has("CLAIM STATUS DESCRIPTION")}
+  wc:{name:"Dealer Claim Report (warranty)",test:h=>h.has("DMS CLAIM NO.")&&h.has("CLAIM STATUS DESCRIPTION")},
+  /* the daily "Snapshot" Excel exports from DMS – same data as the reports above, other column names */
+  vsx:{name:"Vehicle Sales Snapshot",store:"vs",test:h=>h.has("Invoice #")&&h.has("VIN")&&h.has("Invoice Amount")},
+  svx:{name:"Service Invoice Snapshot",store:"sv",test:h=>h.has("Invoice No")&&h.has("Job Card #")&&(h.has("Round Off Total")||h.has("Total Amt"))},
+  psx:{name:"Parts Sales Snapshot",store:"ps",test:h=>h.has("Invoice No")&&h.has("Invoice Amount")&&h.has("Invoice Header Type")},
+  rcx:{name:"Payment Snapshot (receipts)",store:"rc",test:h=>h.has("Transaction Id")&&h.has("Transaction Type")&&(h.has("Cash")||h.has("CHEQUE/DD Amount"))}
 };
+const RSTORE=t=>(REPORTS[t]&&REPORTS[t].store)||t;
 function detect(rows){const h=new Set(Object.keys(rows[0]||{}));return Object.keys(REPORTS).find(k=>REPORTS[k].test(h))}
 function aggregate(type,rows){
   const out={};const g=(r,k)=>r[k]??"";
@@ -241,6 +247,17 @@ function aggregate(type,rows){
   if(type==="wc")rows.forEach(r=>{const no=String(g(r,"DMS CLAIM NO.")).trim();if(!no)return;const part=String(g(r,"PART CODE")).trim(),code=String(g(r,"CLAIM STATUS CODE")).trim(),d=String(g(r,"CLAIM STATUS DESCRIPTION")).trim();
     out[no+"|"+part]={no,part,desc:String(g(r,"PART DES")).trim(),frame:String(g(r,"FRAME NO")).trim(),date:pDate(g(r,"REFERENCE DATE")),bill:pDate(g(r,"PART BILLING DATE")),ref:g(r,"REFRENCE NO"),code,st:d,
       cls:/^H/.test(code)||/^HOLD/i.test(d)?"H":/^R/.test(code)||/^REJ/i.test(d)?"R":"A",amt:NN(g(r,"TOTAL PART AMT"))+NN(g(r,"TOTAL SERVICE AMT")),partAmt:NN(g(r,"PART AMOUNT")),labour:NN(g(r,"LABOUR AMOUNT")),handling:NN(g(r,"HANDLING CHARGE")),remark:String(g(r,"WTY REMARK")).trim()}});
+  const gk=(r,re)=>{const k=Object.keys(r).find(x=>re.test(x.trim()));return k?r[k]:""};
+  if(type==="vsx")rows.forEach(r=>{const no=String(g(r,"Invoice #")).trim(),vin=String(g(r,"VIN")).trim();if(!no||!vin)return;
+    out[no+"|"+vin]={no,vin,date:pDate(g(r,"Invoice Date")),cust:cname(g(r,"Customer Name"),""),model:String(g(r,"Model")).trim(),variant:g(r,"Variant"),cat:g(r,"Product Category"),value:N(g(r,"Basic Price")),bill:N(g(r,"Invoice Amount")),disc:N(g(r,"Discount")),fin:String(g(r,"FINANCER")||"").trim(),ph:String(g(r,"Contact Mobile #")||g(r,"Account Mobile #")||"").trim(),eng:String(g(r,"Engine #")||"").trim(),colour:g(r,"Colour"),open:!/cancel/i.test(String(g(r,"INVOICE")))}});
+  if(type==="svx")rows.forEach(r=>{const no=String(g(r,"Invoice No")).trim();if(!no)return;
+    out[no]={no,date:pDate(g(r,"Invoice Date")),jc:String(g(r,"Job Card #")).trim(),it:String(g(r,"Invoice Type")).trim(),cust:[g(r,"Contact First Name"),g(r,"Contact Last Name")].map(x=>String(x||"").trim()).filter(x=>x&&x!==".").join(" ")||String(g(r,"Account")||"").trim(),labour:N(g(r,"Labour Amt")),parts:N(g(r,"Parts Amt"))+N(g(r,"Oil Amount")),total:N(g(r,"Round Off Total"))||Math.round(N(g(r,"Total Amt"))),open:true}});
+  if(type==="psx")rows.forEach(r=>{const no=String(g(r,"Invoice No")).trim();if(!no||!/^\d{5}/.test(no))return;
+    out[no]={no,date:pDate(gk(r,/^invoice date$/i)),cust:cname(g(r,"Customer Name"),g(r,"Code"))||"Counter sale",total:N(g(r,"Invoice Amount")),it:String(g(r,"Type")).trim(),open:!/cancel/i.test(String(g(r,"Status"))),cats:{}}});
+  if(type==="rcx")rows.forEach(r=>{const no=String(g(r,"Transaction Id")).trim(),tt=String(gk(r,/^transaction type$/i)).trim();if(!no)return;
+    if(/credit note/i.test(tt)){const m=String(g(r,"Comments")).match(/Invoice Number\s*:\s*(\S+)/i);if(m)(out.__cancel=out.__cancel||[]).push(m[1].trim());return}
+    const cash=N(g(r,"Cash")),chq=N(g(r,"CHEQUE/DD Amount")),cc=N(g(r,"Credit Card Amount"));
+    out[no]={no,date:pDate(g(r,"Transaction Date")),tt:tt||"Receipts",mode:cash?"Cash":chq?"Cheque / DD":cc?"Card":"",code:String(g(r,"Customer Id")).trim(),party:cname(g(r,"Customer Name"),"")||String(g(r,"Customer Id")).trim(),amt:cash+chq+cc,bank:String(gk(r,/bank name/i)||"").trim(),chqNo:String(g(r,"CHEQUE / DD Number")||"").trim(),ph:String(gk(r,/^mobile/i)||"").trim()}});
   if(type==="acct")rows.forEach(r=>{const code=String(g(r,"Customer Code")).trim();if(!code)return;out[code]={code,name:cname(g(r,"Customer Name"),code),type:g(r,"Type"),group:g(r,"Group / Category"),mobile:String(g(r,"Mobile No.")).trim(),city:g(r,"Village/Town/City")}});
   if(type==="stock")return rows.filter(r=>g(r,"Part No")).map(r=>({part:g(r,"Part No"),name:String(g(r,"Part Name")).replace(/-[A-Z0-9]+$/,""),cat:g(r,"Product Category"),qty:N(g(r,"Opening Qty")),val:N(g(r,"Opening Value"))}));
   return out;
@@ -2635,13 +2652,13 @@ function updData(){const T=today(),mx=a=>a.filter(d=>d&&String(d).slice(0,10)<=T
   const daily=(name,set0,go_)=>{const fut=[...set0].filter(d=>d&&d>T).sort(),set=new Set([...set0].filter(d=>d&&d<=T));const L=[...set].filter(Boolean).sort(),last=L.pop()||"",S=new Set(set),win=days(30).filter(d=>!S.has(d)&&(!L.length&&!last?false:d>=([...S].sort()[0]||d))),miss=win.filter(d=>new Date(d).getDay()!==0),sun=win.filter(d=>new Date(d).getDay()===0);return{name,last,behind:dAgo(last),miss,sun,fut,go:go_,kind:"daily"}};
   const R=[];
   R.push({grp:"📷 Our daily registers (photos)",rows:[daily("🔧 Workshop sheet (Day Book of workshop)",new Set(Object.keys(D.wsd||{})),"ws"),daily("🧑‍🔧 Mechanic Log",new Set(Object.keys(D.jreg||{}).filter(d=>((D.jreg[d]||{}).rows||[]).length)),"jreg"),daily("📷 Sales Day Book",new Set((D.dbk||[]).map(x=>x.date)),"dbk")]});
-  const M=D.meta||{},IL=(D.implog||[]).concat(M.imports||[]),RN={vs:"Vehicle Sales",vp:"Vehicle Purchase",sv:"Service Transaction",pp:"Part Purchase",ps:"Part Sales",rc:"Payment",acct:"Account Master",stock:"Parts Stock",wc:"Claim",snap:"Snapshot"},
-    up=k=>{const a=[M[k]&&M[k].at,...IL.filter(x=>x.ok&&RN[k]&&String(x.kind).includes(RN[k])).map(x=>x.at)].filter(x=>x&&String(x).slice(0,10)<=T).map(x=>String(x).slice(0,10)).sort().pop();return a||""};
+  const M=D.meta||{},IL=(D.implog||[]).concat(M.imports||[]),RN={vs:"Vehicle Sales",vp:"Vehicle Purchase",sv:"Service (Transaction|Invoice)",pp:"Part Purchase",ps:"Parts? Sales",rc:"Payment",acct:"Account Master",stock:"Parts Stock",wc:"Claim",snap:"Snapshot"},
+    up=k=>{const a=[M[k]&&M[k].at,...IL.filter(x=>x.ok&&RN[k]&&new RegExp(RN[k],"i").test(String(x.kind))).map(x=>x.at)].filter(x=>x&&String(x).slice(0,10)<=T).map(x=>String(x).slice(0,10)).sort().pop();return a||""};
   const snT=k=>{k=String(k||"").toLowerCase();return/veh|bike|motor|sale(?!.*part)/.test(k)?"v":/serv|work|job|labou?r|repair/.test(k)?"s":/part|spare|counter|acc|oil/.test(k)?"p":"o"};
   const snapK={v:"",s:"",p:""},snapN={v:0,s:0,p:0},other={};Object.entries(D.snap||{}).forEach(([k,o])=>{const kind=(o&&o.kind)||k.split("|")[0],t=snT(kind),d=o&&o.date&&o.date<=T?o.date:"";if(t==="o"){other[kind]=other[kind]||{d:"",n:0};other[kind].n++;if(d>other[kind].d)other[kind].d=d;return}snapN[t]++;if(d>snapK[t])snapK[t]=d});
   const snapUp=up("snap"),sn=t=>({last:[snapK[t],snapN[t]?snapUp:""].filter(Boolean).sort().pop()||"",bills:snapN[t]});
   const dms=[["🏍 Vehicle sales",mx(V_(D.vs).map(x=>x.date)),"vs"],["🚚 Vehicle purchase",mx(V_(D.vp).map(x=>x.date)),"vp"],["🔧 Service bills",mx(V_(D.sv).map(x=>x.date)),"sv"],["📦 Parts sales",mx(V_(D.ps).map(x=>x.date)),"ps"],["📥 Parts purchase",mx(V_(D.pp).map(x=>x.date)),"pp"],["💳 Accounts – Receipts (Tally payment)",mx(V_(D.rc).map(x=>x.date)),"rc"],["📒 Accounts – Account master","","acct"],["🛠 Warranty claims",mx(V_(D.wc).map(x=>x.date)),"wc"],["📊 Parts stock report","","stock"]].map(([name,data,k])=>{const u=up(k),last=[data,u].filter(Boolean).sort().pop()||"";return{name,last,data,upl:u,behind:dAgo(last),go:"imp",kind:"dms"}});
-  [["v","🏍 Sales"],["s","🔧 Service"],["p","📦 Parts"]].forEach(([t,l])=>{const x=sn(t);dms.push({name:`📸 Daily snapshot – ${l}`,last:x.last,data:snapK[t],upl:x.bills?snapUp:"",behind:dAgo(x.last),go:"imp",kind:"dms"})});
+  if(snapN.v+snapN.s+snapN.p>0)[["v","🏍 Sales"],["s","🔧 Service"],["p","📦 Parts"]].forEach(([t,l])=>{const x=sn(t);dms.push({name:`📸 Daily snapshot – ${l}`,last:x.last,data:snapK[t],upl:x.bills?snapUp:"",behind:dAgo(x.last),go:"imp",kind:"dms"})});
   Object.entries(other).forEach(([k,o])=>dms.push({name:`📸 Daily snapshot – ${k}`,last:[o.d,snapUp].filter(Boolean).sort().pop()||"",data:o.d,upl:snapUp,behind:dAgo([o.d,snapUp].filter(Boolean).sort().pop()||""),go:"imp",kind:"dms"}));
   R.push({grp:"⬆ DMS export files",rows:dms});
   const bk={};[...((D.bank&&D.bank.stmt)||[]),...((D.bank&&D.bank.deb)||[])].forEach(b=>{const n=b.bank||bankList()[0];if(!bk[n]||b.date>bk[n])bk[n]=b.date});
@@ -2656,14 +2673,14 @@ function imp(){setTimeout(()=>{const a=$("app");if(a&&tab==="imp"&&!$("upd_box")
   ${typeof XLSX==="undefined"?`<p class="neg">Excel reader did not load. Internet is needed to open this app the first time.</p>`:""}
   <div id="log" style="margin-top:12px"></div></div>
   <div class="card"><h3>Reports this app reads</h3>
-  ${table(["Report (DMS export)","Rows in app","Last import"],Object.entries(REPORTS).map(([k,v])=>[esc(v.name),{n:k==="stock"?D.stock.length:Object.keys(D[k]).length},D.meta[k]?`${fd(D.meta[k].at)} <span class="muted">${esc(D.meta[k].from)}–${esc(D.meta[k].to)}</span>`:`<span class="muted">not yet</span>`]))}
+  ${table(["Report (DMS export)","Rows in app","Last import"],Object.entries(REPORTS).filter(([k,v])=>!v.store).map(([k,v])=>[esc(v.name),{n:k==="stock"?D.stock.length:Object.keys(D[k]).length},D.meta[k]?`${fd(D.meta[k].at)} <span class="muted">${esc(D.meta[k].from)}–${esc(D.meta[k].to)}</span>`:`<span class="muted">not yet</span>`]))}
   <p><button class="btn g s" onclick="cloudCheck()">☁ Cloud check (if data seems missing)</button></p><div id="cc_out" style="margin-bottom:10px"></div><p class="muted">The same invoice / VIN is updated, never doubled — so every week you can export from 1 April and import again. Parts Stock is replaced with the latest file.</p>
   ${FB?`<p class="muted">Database: <b>${esc(fbCfg().projectId)}</b> · login ${esc(ME)}</p>${FB_CONFIG?"":`<button class="btn g s" onclick="if(confirm('Disconnect this device from this database? Cloud data is not deleted.')){localStorage.removeItem(FBK);logout()}">Change database</button> `}${rulesBox(OWN(),((D.staff||{}).fin||[]).join(", "),((D.staff||{}).stock||[]).join(", "))}`:""}<button class="btn g s" onclick="clearDMS()">Clear DMS data</button></div></div>`;
   const dr=$("drop");["dragenter","dragover"].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();dr.classList.add("over")}));["dragleave","drop"].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();dr.classList.remove("over")}));dr.addEventListener("drop",ev=>importFiles(ev.dataTransfer.files));
 }
 async function importFiles(files){
   if(typeof XLSX==="undefined")return alert("Excel reader not loaded — check internet and reload.");
-  const log=$("log");log.innerHTML=`<div class="card">Reading ${files.length} file(s)…</div>`;const res=[],changed=new Set(),hist=[];const H=(f,kind,n,ok)=>hist.push({f:String(f.name).slice(0,80),at:today(),tm:Date.now(),kind,n,ok:!!ok});
+  const log=$("log");log.innerHTML=`<div class="card">Reading ${files.length} file(s)…</div>`;const res=[],changed=new Set(),hist=[];const H=(f,kind,n,ok)=>{hist.push({f:String(f.name).slice(0,80),at:today(),tm:Date.now(),kind,n,ok:!!ok});if(!ok)upUnmark(f)};
   for(const f of files){
     try{
       const sn=await readSnapshot(f);
@@ -2673,10 +2690,12 @@ async function importFiles(files){
         res.push(`<tr><td>${esc(f.name)}</td><td>${esc(sn.kind)} Snapshot${sn.dealer?` <span class="muted">· ${esc(sn.dealer)}</span>`:""}</td><td class="num">${added} new${upd?`, ${upd} updated`:""}</td></tr>`);continue}
       const rows=await readWorkbook(f),t=detect(rows);
       if(!t){H(f,"NOT RECOGNISED",0,0);res.push(`<tr><td>${esc(f.name)}</td><td colspan="2" class="neg">Not recognised – this file was NOT added. Send it to Ashwani to check.</td></tr>`);continue}
-      const agg=aggregate(t,rows);let added=0,upd=0;
-      changed.add(t);if(t==="vp")Object.keys(D.vp).forEach(k=>{if(!k.includes("|"))delete D.vp[k]});if(t==="stock"){D.stock=agg;added=agg.length}else for(const[k,v]of Object.entries(agg)){if(D[t][k])upd++;else added++;D[t][k]=v}
-      const ds=(t==="stock"||t==="acct")?[]:V(agg).map(x=>x.date).filter(Boolean).sort();
-      D.meta[t]={at:today(),from:ds[0]?fd(ds[0]):"",to:ds.length?fd(ds[ds.length-1]):"",file:f.name};H(f,REPORTS[t].name,Object.keys(agg).length||agg.length||0,1);
+      const agg=aggregate(t,rows),st=RSTORE(t),snapX=st!==t;let added=0,upd=0,canc=0;
+      if(agg.__cancel){agg.__cancel.forEach(no=>{Object.keys(D.sv||{}).filter(k=>k===no||(D.sv[k]&&D.sv[k].no===no)).forEach(k=>{if(D.sv[k].open!==false){D.sv[k]={...D.sv[k],open:false,cancelled:true};canc++;changed.add("sv")}})});delete agg.__cancel}
+      if(!Object.keys(agg).length&&!canc){H(f,REPORTS[t].name+" – no rows",0,0);res.push(`<tr><td>${esc(f.name)}</td><td colspan="2" class="neg">${esc(REPORTS[t].name)}: no rows found in the file</td></tr>`);continue}
+      changed.add(st);if(st==="vp")Object.keys(D.vp).forEach(k=>{if(!k.includes("|"))delete D.vp[k]});if(st==="stock"){D.stock=agg;added=agg.length}else for(const[k,v]of Object.entries(agg)){if(D[st][k])upd++;else added++;D[st][k]=snapX&&D[st][k]?{...D[st][k],...Object.fromEntries(Object.entries(v).filter(([,x])=>x!==""&&x!=null&&!(typeof x==="object"&&!Object.keys(x).length))),open:v.open===false?false:D[st][k].open!==false}:v}
+      const ds=(st==="stock"||st==="acct")?[]:V(agg).map(x=>x.date).filter(Boolean).sort();
+      const pm=D.meta[st]||{},mt={at:today(),from:ds[0]?fd(ds[0]):"",to:ds.length?fd(ds[ds.length-1]):"",file:f.name};if(snapX&&pm.from&&pm.at){mt.from=pm.from}D.meta[st]=mt;H(f,REPORTS[t].name,Object.keys(agg).length||agg.length||0,1);if(canc)res.push(`<tr><td>${esc(f.name)}</td><td>Service bills cancelled (credit notes)</td><td class="num">${canc}</td></tr>`);
       res.push(`<tr><td>${esc(f.name)}</td><td>${esc(REPORTS[t].name)}</td><td class="num">${added} new${upd?`, <span class="muted">${upd} already in app – updated, not doubled</span>`:""}</td></tr>`);
     }catch(e){H(f,"ERROR: "+String(e.message).slice(0,60),0,0);res.push(`<tr><td>${esc(f.name)}</td><td colspan="2" class="neg">Error: ${esc(e.message)}</td></tr>`)}
   }
@@ -4141,6 +4160,7 @@ const dlg=$("dlg");
 /* ---------- duplicate file check for every upload ---------- */
 async function fileHash(f){try{const b=await f.arrayBuffer();if(crypto&&crypto.subtle){const h=await crypto.subtle.digest("SHA-256",b);return[...new Uint8Array(h)].slice(0,16).map(x=>x.toString(16).padStart(2,"0")).join("")}}catch(e){}return"n"+nz(f.name)+"_"+f.size+"_"+(f.lastModified||0)}
 async function upSeen(h){let x=null;try{x=JSON.parse(localStorage.getItem("de_up_"+h)||"null")}catch(e){}if(!x&&FB&&!STAFF){try{const d=await FB.F.getDoc(R_("upl",h));if(d.exists())x=d.data()}catch(e){}}return x}
+async function upUnmark(f){try{const h=await fileHash(f);localStorage.removeItem("de_up_"+h);if(FB&&!STAFF)FB.F.deleteDoc(R_("upl",h)).catch(()=>{})}catch(e){}}
 function upMark(h,f,where){const o={h,name:f.name||"",size:f.size||0,where,at:Date.now(),by:ME||""};try{localStorage.setItem("de_up_"+h,JSON.stringify(o))}catch(e){}if(FB&&!STAFF)FB.F.setDoc(R_("upl",h),o).catch(()=>{})}
 async function dupFilter(files,where){const out=[],seen=new Set();for(const f of [...(files||[])]){const h=await fileHash(f);
     if(seen.has(h)){alert(`⚠ "${f.name}" was chosen twice — it is used only once.`);continue}seen.add(h);
