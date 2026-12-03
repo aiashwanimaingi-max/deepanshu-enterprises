@@ -132,6 +132,17 @@ dialog .hd{background:var(--red);color:#fff;padding:12px 16px;font-weight:600;di
 dialog .bd{padding:16px;max-height:80vh;overflow:auto}
 dialog .bd .tw th{background:#f4f4f6;z-index:2}dialog.big{max-width:1250px;width:96vw;height:94vh;max-height:94vh}dialog.big .bd{max-height:calc(94vh - 52px);height:calc(94vh - 52px);padding:18px 22px}
 dialog .bd .tw{max-height:none;overflow-x:auto;overflow-y:visible}
+.mtab{width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed;font-size:14.5px;font-variant-numeric:tabular-nums}
+.mtab th,.mtab td{padding:9px 6px;border-bottom:1px solid #ececf0;text-align:center;vertical-align:middle}
+.mtab th{white-space:normal;background:#f6f6f8;font-size:12.5px;color:#555;font-weight:700;line-height:1.25}
+.mtab tr.grp th{background:#ececf1;color:#222;font-size:13px;letter-spacing:.3px;padding:6px}
+.mtab .l{text-align:left}.mtab .r{text-align:right}
+.mtab .sep{border-left:2px solid #dcdce3}
+.mtab tbody tr:nth-child(even) td{background:#fbfbfd}
+.mtab tbody tr:hover td{background:#fff6f5}
+.mtab td.it{font-size:12.5px;color:#333;line-height:1.35}
+.mtab .z{color:#c9c9d1}
+.mtab tr.tot td{border-top:2px solid #333;border-bottom:0;font-weight:800;background:#f4f4f7}
 #focusOff{display:none;position:fixed;top:8px;right:8px;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 body.focus header,body.focus nav{display:none!important}
 body.focus #focusOff{display:inline-block}
@@ -154,7 +165,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 3 Dec – 74</span></small></div>
+  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 3 Dec – 75</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" title="Hide the top bar and menus – the whole screen for entry (Esc to come back)" onclick="focusMode(1)">⛶ Full screen</button> <button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -2428,13 +2439,19 @@ function jregRates(){return((D.jregm||{}).rates)||{}}
 function jregMon(){if(!incF){[incF,incT]=incRange("m")}const L=Object.values(D.jreg||{}).filter(x=>x.date>=incF&&x.date<=incT).flatMap(x=>(x.rows||[]).map((r,i)=>({...r,date:x.date,i}))).filter(r=>!r.cancel),R=jregRates(),by={},un={};
   L.forEach(r=>{const M=jregMechs(r);if(!M.length){(by[""]=by[""]||{n:0,t:{},amt:0}).n++;return}const share=1/M.length;M.forEach(n=>{const e=jregEmp(n),k=e||("?"+n);if(!e)un[n]=(un[n]||0)+1;const o=by[k]||(by[k]={n:0,t:{},amt:0});o.n+=share;const t=jrFSC(r.type)?"FSC":r.type||"–";o.t[t]=(o.t[t]||0)+share;o.amt+=share*N(R[jrFSC(r.type)?"FSC":r.type])})});
   const IR=incRows(incF,incT),IB={};IR.filter(x=>!x.skip&&x.emp).forEach(x=>{const o=IB[x.emp]||(IB[x.emp]={amt:0,it:{}});o.amt+=x.amt;o.it[x.item.name]=(o.it[x.item.name]||0)+x.qty*(x.frac||1)});Object.keys(IB).forEach(k=>{if(!by[k])by[k]={n:0,t:{},amt:0}});
-  const T=["FSC","P","G","E","A","J","CK","NP","UPD"],en=k=>k===""?"(no mechanic written)":k[0]==="?"?k.slice(1)+" ⚠":(D.emp.find(e=>e.id===k)||{}).name||k,r1=v=>Math.round(v*10)/10,hasR=Object.keys(R).length;
+  const T=["FSC","P","G","E","A","J","CK","NP","UPD","GS"],en=k=>k===""?"(no mechanic written)":k[0]==="?"?k.slice(1)+" ⚠":(D.emp.find(e=>e.id===k)||{}).name||k,r1=v=>Math.round(v*10)/10,hasR=Object.keys(R).length;
   const itTot=sum(Object.values(IB),o=>o.amt),jobTot=sum(Object.values(by),o=>o.amt);
   const rows=Object.entries(by).sort((a,b)=>(N((IB[b[0]]||{}).amt)+b[1].amt)-(N((IB[a[0]]||{}).amt)+a[1].amt)||b[1].n-a[1].n).map(([k,o])=>{const ib=IB[k];return[`<b>${esc(en(k))}</b>`,...T.map(t=>({n:o.t[t]?r1(o.t[t]):""})),{n:`<b>${r1(o.n)||""}</b>`},`<span style="font-size:12px">${ib?Object.entries(ib.it).map(([n,v])=>r1(v)+" "+esc(n)).join(", "):""}</span>`,{n:ib?rs(ib.amt):""},...(hasR?[{n:o.amt?rs(Math.round(o.amt)):""}]:[]),{n:(ib||o.amt)?`<b>${rs(Math.round(N(ib&&ib.amt)+o.amt))}</b>`:""}]});
   const dms=L.filter(r=>r.jc),miss=dms.filter(r=>!jregDms(r,r.date));
+  const ks=Object.entries(by).sort((a,b)=>(N((IB[b[0]]||{}).amt)+b[1].amt)-(N((IB[a[0]]||{}).amt)+a[1].amt)||b[1].n-a[1].n).map(x=>x[0]),z=v=>v?r1(v):`<span class="z">–</span>`,TL={FSC:"FSC",P:"Paid",G:"General",E:"E",A:"Accid.",J:"Joyride",CK:"Check-up",NP:"N.P cover",UPD:"Update",GS:"GR to Service"};
+  const mt=ks.length?`<table class="mtab"><colgroup><col style="width:13%">${T.map(()=>`<col style="width:5.6%">`).join("")}<col style="width:7%"><col style="width:${hasR?13:17}%"><col style="width:7%">${hasR?`<col style="width:6%">`:""}<col style="width:8%"></colgroup>
+   <thead><tr class="grp"><th class="l"></th><th colspan="${T.length}">Jobs by type</th><th class="sep"></th><th colspan="${hasR?4:3}" class="sep">💸 Incentive</th></tr>
+   <tr><th class="l">Mechanic</th>${T.map(t=>`<th>${TL[t]||esc(t)}</th>`).join("")}<th class="sep">Total jobs</th><th class="l sep">Items</th><th class="r">Items ₹</th>${hasR?`<th class="r">Per job ₹</th>`:""}<th class="r">Total ₹</th></tr></thead><tbody>
+   ${ks.map(k=>{const o=by[k],ib=IB[k];return`<tr><td class="l"><b>${esc(en(k))}</b></td>${T.map(t=>`<td>${z(o.t[t])}</td>`).join("")}<td class="sep"><b>${z(o.n)}</b></td><td class="l sep it">${ib?Object.entries(ib.it).map(([n,v])=>r1(v)+" "+esc(n)).join(", "):`<span class="z">–</span>`}</td><td class="r">${ib?rs(ib.amt):`<span class="z">–</span>`}</td>${hasR?`<td class="r">${o.amt?rs(Math.round(o.amt)):`<span class="z">–</span>`}</td>`:""}<td class="r"><b>${(ib||o.amt)?rs(Math.round(N(ib&&ib.amt)+o.amt)):`<span class="z">–</span>`}</b></td></tr>`}).join("")}
+   <tr class="tot"><td class="l">Total</td>${T.map(t=>`<td>${z(sum(ks,k=>N(by[k].t[t])))}</td>`).join("")}<td class="sep">${z(sum(ks,k=>by[k].n))}</td><td class="l sep"></td><td class="r">${rs(itTot)}</td>${hasR?`<td class="r">${rs(Math.round(jobTot))}</td>`:""}<td class="r">${rs(Math.round(itTot+jobTot))}</td></tr></tbody></table>`:"";
   return`${incBar()}<div class="grid" style="margin-top:8px"><div class="card stat"><div class="l">Vehicles in (not cancelled)</div><div class="n">${L.length}</div><div class="s">${dms.length} with job card</div></div><div class="card stat click" onclick="jregV='day';render()"><div class="l">Job card not found in DMS</div><div class="n ${miss.length?"neg":""}">${miss.length}</div><div class="s">${miss.slice(0,6).map(r=>"#"+r.jc).join(", ")}</div></div><div class="card stat click" onclick="go('minc')"><div class="l">Mechanic incentive (seat cover, N.P cover…)</div><div class="n pos">${rs(Math.round(itTot+jobTot))}</div><div class="s">${hasR?`items ${rs(itTot)} + per job ${rs(Math.round(jobTot))}`:`${r1(sum(IR.filter(x=>!x.skip),x=>x.qty*(x.frac||1)))} items · open 💸 Mechanic incentive for details`}</div></div></div>
   <div class="card" style="margin-top:8px"><div class="row" style="margin:0"><h3 style="margin:0">👥 By mechanic</h3><span style="margin-left:auto"></span><button class="btn g s" onclick="rpDl('jreg_mon','Mechanic Log ${incF}_${incT}')">⬇ Excel</button><button class="btn g s" onclick="rpPdfFast('jreg_mon','Mechanic Log by mechanic ${fd(incF)} – ${fd(incT)}')">⬇ PDF</button></div>
-  <div class="tw nofl" id="jreg_mon" style="margin-top:6px">${rows.length?table(["Mechanic",...T.map(jrtL).map(x=>x.replace(/ \(.*\)/,"")),"Total jobs","Incentive items","Item ₹",...(hasR?["Per job ₹"]:[]),"Incentive"],rows):`<div class="card empty">Nothing for these dates.</div>`}</div>
+  <div class="tw nofl" id="jreg_mon" style="margin-top:6px">${mt||`<div class="card empty">Nothing for these dates.</div>`}</div>
   <p class="muted" style="margin:6px 0 0">A job done by two mechanics counts ½ for each. Cancelled lines are left out. Item incentive = seat cover / engine plate / clutch plate / N.P cover etc. (rates in 💸 Mechanic incentive → ⚙).${hasR?"":" Per-job incentive is not used (no rates in ⚙ Rates & names)."}</p></div>
   <div class="card" style="margin-top:10px"><div class="row" style="margin:0"><h3 style="margin:0">📅 Incentive day-wise</h3><span style="margin-left:auto"></span><button class="btn g s" onclick="rpDl('jreg_incd','Incentive day-wise ${incF}_${incT}')">⬇ Excel</button></div><p class="muted" style="margin:4px 0">Click a date to see only that day.</p>${incGridHtml(IR,"jreg_incd")}</div>
   ${Object.keys(un).length?`<p class="note">⚠ Names not matched to an employee: ${Object.entries(un).map(([n,c])=>`<b>${esc(n)}</b> (${c})`).join(", ")} – set them in ⚙ Rates & names.</p>`:""}`}
