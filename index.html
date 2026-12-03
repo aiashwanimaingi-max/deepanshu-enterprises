@@ -172,7 +172,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div class="hdL"><form id="jcBox" onsubmit="jcFind($('jcQ').value);return false" title="Find everything about one job card"><span aria-hidden="true">🔎</span><input id="jcQ" inputmode="numeric" autocomplete="off" placeholder="Find job card no." aria-label="Job card no."><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 3 Dec – 100</span></small></div>
+  <div class="hdL"><form id="jcBox" onsubmit="jcFind($('jcQ').value);return false" title="Find everything about one job card"><span aria-hidden="true">🔎</span><input id="jcQ" inputmode="numeric" autocomplete="off" placeholder="Find job card no." aria-label="Job card no."><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 3 Dec – 101</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn s" id="rbBtn" title="One report with everything you tick – sales, stock, service, money…" onclick="rbOpen()">📊 Report</button> <button class="btn g s" title="Hide the top bar and menus – the whole screen for entry (Esc to come back)" onclick="focusMode(1)">⛶ Full screen</button> <button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -2227,14 +2227,17 @@ function wsFromSheet(a,name){const days=[];let H=null,day=null,sec="job";const T
     if(!cr&&!wk&&!T(g("s"))&&on&&ca&&day.jobs.length){day.tot={online:on,cash:ca,net:day.tot.net};sec="after";continue}
     (sec==="counter"?day.counter:day.updates).push({desc:[cr,wk].filter(Boolean).join(" "),online:on,cash:ca})}
   return days.filter(d=>d.jobs.length||d.counter.length)}
+const WS_ROUND=5;
+/* a job card written on another day's sheet (bill made a day or two later in DMS) is not "missing" */
+function wsJcElse(jc,date){if(!jc)return"";const K=_tick();if(!K.wsjd){K.wsjd=new Map();V(D.wsd||{}).forEach(x=>(x.jobs||[]).forEach(j=>{const k=String(j.jc||"").replace(/^0+/,"");if(!k)return;if(!K.wsjd.has(k))K.wsjd.set(k,[]);K.wsjd.get(k).push(x.date)}))}return(K.wsjd.get(String(jc).replace(/^0+/,""))||[]).find(x=>x!==date&&dbDd(x,date)<=45)||""}
 function wsBuild(d){const jobs=d.jobs.map(j=>{const s=wsFind(j.jc,d.date),got=N(j.online)+N(j.cash),T=j.type||"";let st="ok",msg="";
     if(/CANCEL/.test(T)){st="n";msg="Cancel"}else if(/PENDING/.test(T)){st="w";msg="Pending — payment due"}
     if(!s){if(!/CANCEL|PENDING/.test(T)){if(got<0.5&&/GEN|CHECK|CHACK|CHEK|\bGC\b|FREE|INSPECT/i.test([T,j.work,j.note].join(" "))){st="i";msg="General check-up – no payment, no DMS bill needed ✔"}else{st="r";msg="DMS bill not found"}}}
-    else if(!dbEq(got,s.total)){const df=got-s.total;if(s.it==="Credit"&&got<s.total){st=st==="ok"?"i":st;msg=(msg?msg+" · ":"")+`DMS credit bill ${rs(s.total)} (claim / later)`}else{st=st==="ok"?"w":st;msg=(msg?msg+" · ":"")+`${df<0?"Short":"Extra"} ${rs(Math.abs(df))}`}}
+    else if(!dbEq(got,s.total)){const df=got-s.total;if(s.it==="Credit"&&got<s.total){st=st==="ok"?"i":st;msg=(msg?msg+" · ":"")+`DMS credit bill ${rs(s.total)} (claim / later)`}else if(Math.abs(df)<=WS_ROUND&&st==="ok"){st="i";msg=`Round-off ${df<0?"−":"+"}${rs(Math.abs(df))} ✔`}else{st=st==="ok"?"w":st;msg=(msg?msg+" · ":"")+`${df<0?"Short":"Extra"} ${rs(Math.abs(df))}`}}
     if(s&&got<s.total-1&&!(j.ok&&j.ok.why)&&!JR_RE.test(s.jt||"")){const jr=wsJrOf(s,d.date);if(jr)msg+=` · customer has Joyride (${fd(jr.date)})`}
     if(j.ok&&j.ok.why&&(st=="w"||st=="r")){st="i";msg=`${msg} · ✔ ${j.ok.why}`}
     return{...j,s,got,st,msg}});
-  const seen=new Set(jobs.filter(j=>j.s).map(j=>j.s.no)),miss=services().filter(s=>s.date===d.date&&!seen.has(s.no));
+  const seen=new Set(jobs.filter(j=>j.s).map(j=>j.s.no)),miss=services().filter(s=>s.date===d.date&&!seen.has(s.no)&&!wsJcElse(wsJobNo(s),d.date));
   const sumO=sum(jobs,j=>j.online)+sum(d.counter,x=>x.online)+sum(d.updates,x=>x.online),sumC=sum(jobs,j=>j.cash)+sum(d.counter,x=>x.cash)+sum(d.updates,x=>x.cash),ex=sum(d.expenses,x=>x.amt);
   const allPS=V(D.ps).filter(p=>p.date===d.date),PS=allPS.filter(p=>p.open),used=new Set(),hasPS=allPS.length>0;
   const cnt=(d.counter||[]).map(x=>{const amt=N(x.online)+N(x.cash);if(!amt)return{...x,amt,p:null,st:"n"};
