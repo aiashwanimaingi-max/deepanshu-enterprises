@@ -165,7 +165,7 @@ body{padding-bottom:64px}.fab .bd{position:absolute;top:-4px;right:-4px;backgrou
 </head>
 <body>
 <header>
-  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 3 Dec – 81</span></small></div>
+  <div class="hdL"></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 3 Dec – 82</span></small></div>
   <div style="text-align:right"><span id="sync" style="font-size:12px;opacity:.9;margin-right:6px"></span><button class="btn g s" title="Hide the top bar and menus – the whole screen for entry (Esc to come back)" onclick="focusMode(1)">⛶ Full screen</button> <button class="btn g s" id="refreshBtn" title="Get the newest app and data" onclick="appRefresh()">↻ Refresh</button> <button class="btn g s hide-off" onclick="backup()">⬇ Backup</button> <button class="btn g s" onclick="$('restoreFile').click()">⬆ Restore</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"> <button class="btn g s" id="logoutBtn" style="display:none" onclick="logout()">Logout</button></div>
 </header>
 <nav id="nav"></nav>
@@ -2145,7 +2145,7 @@ function wsFromSheet(a,name){const days=[];let H=null,day=null,sec="job";const T
   return days.filter(d=>d.jobs.length||d.counter.length)}
 function wsBuild(d){const jobs=d.jobs.map(j=>{const s=wsFind(j.jc,d.date),got=N(j.online)+N(j.cash),T=j.type||"";let st="ok",msg="";
     if(/CANCEL/.test(T)){st="n";msg="Cancel"}else if(/PENDING/.test(T)){st="w";msg="Pending — payment due"}
-    if(!s){if(!/CANCEL|PENDING/.test(T)){st="r";msg="DMS bill not found"}}
+    if(!s){if(!/CANCEL|PENDING/.test(T)){if(got<0.5&&/GEN|CHECK|CHACK|CHEK|\bGC\b|FREE|INSPECT/i.test([T,j.work,j.note].join(" "))){st="i";msg="General check-up – no payment, no DMS bill needed ✔"}else{st="r";msg="DMS bill not found"}}}
     else if(!dbEq(got,s.total)){const df=got-s.total;if(s.it==="Credit"&&got<s.total){st=st==="ok"?"i":st;msg=(msg?msg+" · ":"")+`DMS credit bill ${rs(s.total)} (claim / later)`}else{st=st==="ok"?"w":st;msg=(msg?msg+" · ":"")+`${df<0?"Short":"Extra"} ${rs(Math.abs(df))}`}}
     if(s&&got<s.total-1&&!(j.ok&&j.ok.why)&&!JR_RE.test(s.jt||"")){const jr=wsJrOf(s,d.date);if(jr)msg+=` · customer has Joyride (${fd(jr.date)})`}
     if(j.ok&&j.ok.why&&(st=="w"||st=="r")){st="i";msg=`${msg} · ✔ ${j.ok.why}`}
@@ -2172,7 +2172,7 @@ function wsExpW(d,W){const KEEP={};D.exp.filter(e=>e.src==="ws"&&e.wsDate===d.da
 function wsDone(i){const d=WSR[i],o=D.wsd[d.date];if(o&&d.jobs.every(j=>wsJobSame(j,o.jobs.find(x=>x.jc===j.jc)))&&(wsExSame(d,o)||!(d.counter.length||d.updates.length||d.expenses.length))){WSR.splice(i,1);if(!WSR.length)WSR=null;wsPh=`✔ ${fd(d.date)} - full workshop account saved`}}
 const wsClean=j=>({sno:j.sno||"",jc:j.jc,online:N(j.online),cash:N(j.cash),type:j.type||"",work:j.work||"",note:j.note||"",...(j.ok&&j.ok.why?{ok:{why:j.ok.why,note:j.ok.note||"",...(j.ok.ud?{ud:j.ok.ud}:{})}}:{})});
 
-const WS_JR="Joyride benefit – customer has Joyride",WS_OPEN="Job open – bike in workshop, bill & payment later",WS_FREE="No charge – free / goodwill / repeat job",WS_WHY=[WS_OPEN,"Credit due – customer will pay the balance later",WS_JR,WS_FREE,"Discount given","Paid extra – advance / next visit","AMC / Joyride sold in the same job","Paid together with another job card","DMS bill is wrong – will correct in DMS","Wrong amount written on sheet","Other"];
+const WS_JR="Joyride benefit – customer has Joyride",WS_OPEN="Job open – bike in workshop, bill & payment later",WS_FREE="No charge – free / goodwill / repeat job",WS_WHY=["General check-up – no payment",WS_OPEN,"Credit due – customer will pay the balance later",WS_JR,WS_FREE,"Discount given","Paid extra – advance / next visit","AMC / Joyride sold in the same job","Paid together with another job card","DMS bill is wrong – will correct in DMS","Wrong amount written on sheet","Other"];
 const wsJrOf=(s,date)=>{if(!s)return null;const K=_tick();if(!K.jr){K.jr=new Map();V(D.sv).filter(x=>x.open&&JR_RE.test(x.jt||"")&&N(x.total)>0).sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>{const k=nz(x.cust);if(!K.jr.has(k))K.jr.set(k,[]);K.jr.get(k).push(x)})}const L=K.jr.get(nz(s.cust))||[],d=date||"9999";return L.find(x=>x.date<=d)||null};
 const wsCtx=c=>c.startsWith("s:")?D.wsd[c.slice(2)]:WSR&&WSR[+c.slice(2)];
 function wsEdit(c,k,jc){const d=wsCtx(c);if(!d)return;const j=k<0?{jc:jc||"",online:"",cash:"",type:"",work:"",note:""}:d.jobs[k],b=wsBuild({...d,jobs:[j]}).jobs[0],s=b.s,jr=wsJrOf(s,d.date),ok=j.ok||(jr&&k>=0&&s&&b.got<s.total-1?{why:WS_JR,note:""}:{});
