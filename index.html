@@ -221,7 +221,7 @@ dialog .hd{background:linear-gradient(115deg,#c3141a,#dc1f26);padding:14px 18px;
 </head>
 <body>
 <header>
-  <div class="hdL"><form id="jcBox" onsubmit="jcFind($('jcQ').value);return false" title="Find everything about one job card"><span aria-hidden="true">🔎</span><input id="jcQ" inputmode="numeric" autocomplete="off" placeholder="Find job card no." aria-label="Job card no."><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 4 Dec – 124</span></small></div>
+  <div class="hdL"><form id="jcBox" onsubmit="jcFind($('jcQ').value);return false" title="Find everything about one job card"><span aria-hidden="true">🔎</span><input id="jcQ" inputmode="numeric" autocomplete="off" placeholder="Find job card no." aria-label="Job card no."><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 4 Dec – 125</span></small></div>
   <div class="hdR"><span id="sync"></span><button class="btn hrep" id="rbBtn" title="One report with everything you tick – sales, stock, service, money…" onclick="rbOpen()">📊 Report</button><button class="btn hico" id="refreshBtn" title="Refresh – get the newest app and data" onclick="appRefresh()">↻</button><div class="hmenu"><button class="btn hmb" id="hmBtn" title="More" onclick="hMenu(event)">☰ Menu</button><div class="hmd" id="hmd"><div class="hme" id="hmeMe"></div><button class="btn g s" onclick="hClose();focusMode(1)">⛶&nbsp; Full screen</button><button class="btn g s hide-off" onclick="hClose();backup()">⬇&nbsp; Backup (download)</button><button class="btn g s" onclick="hClose();$('restoreFile').click()">⬆&nbsp; Restore backup</button><button class="btn g s" id="logoutBtn" style="display:none" onclick="hClose();logout()">⎋&nbsp; Logout</button></div></div><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"></div>
 </header>
 <nav id="nav"></nav>
@@ -3238,6 +3238,8 @@ function slView(k){const c=D.tled[k],L=c.lines,T={};L.forEach(l=>{T[l.vno]=T[l.v
 function tlMerge(t){const k=t.name,cur=(D.tled||{})[k]||{name:k,lines:[]},key=l=>[l.date,l.vt,l.vno,l.dr,l.cr].join("|"),have=new Set(cur.lines.map(key));let add=0,same=0;
   t.lines.forEach(l=>{if(have.has(key(l)))same++;else{cur.lines.push(l);have.add(key(l));add++}});cur.lines.sort((a,b)=>a.date.localeCompare(b.date));if(t.kind)cur.kind=t.kind;if(!cur.from||t.from<cur.from){cur.from=t.from;cur.open=t.open}if(!cur.to||t.to>=cur.to){cur.to=t.to;cur.close=t.close}cur.at=Date.now();
   D.tled={...(D.tled||{}),[k]:cur};dbCommit([["set","meta","tled",D.tled]]);return{add,same}}
+/* the saved doc also holds "by"/"at" (who saved) – keep only real ledgers */
+function ledOnly(o){const r={};Object.entries(o||{}).forEach(([k,v])=>{if(v&&typeof v==="object"&&Array.isArray(v.lines))r[k]=v});return r}
 const tlOwe=b=>-N(b);/* supplier ledger: Cr balance = we have to pay */
 const tlKind=c=>c.lines.some(l=>/vehicle/i.test(l.part))?"veh":"parts";
 const tlBank=l=>/bank|o\/d|cash|upi|neft|rtgs/i.test(l.part)&&!/purchase/i.test(l.vt);
@@ -4844,8 +4846,8 @@ function startOwner(){
   UNSUB.push(F.onSnapshot(R_("meta","implog"),d=>{D.implog=d.exists()?(d.data().L||[]):[];if(BOOTED&&(tab==="ctl"||tab==="imp"))refresh()},cErr));
   UNSUB.push(F.onSnapshot(R_("meta","aemi"),d=>{D.aemi=d.exists()?d.data():{paid:{}};if(BOOTED&&tab==="money")refresh()},cErr));
   UNSUB.push(F.onSnapshot(R_("meta","eadv"),d=>{D.eadv=d.exists()?d.data():{L:[]};if(BOOTED&&tab==="att")refresh()},cErr));
-  UNSUB.push(F.onSnapshot(R_("meta","supst"),d=>{D.supst=d.exists()?d.data():{};if(BOOTED&&["pos","pp","imp"].includes(tab))refresh()},cErr));
-  UNSUB.push(F.onSnapshot(R_("meta","tled"),d=>{D.tled=d.exists()?d.data():{};if(BOOTED&&["pos","imp"].includes(tab))refresh()},cErr));
+  UNSUB.push(F.onSnapshot(R_("meta","supst"),d=>{D.supst=ledOnly(d.exists()?d.data():{});if(BOOTED&&["pos","pp","imp"].includes(tab))refresh()},cErr));
+  UNSUB.push(F.onSnapshot(R_("meta","tled"),d=>{D.tled=ledOnly(d.exists()?d.data():{});if(BOOTED&&["pos","imp"].includes(tab))refresh()},cErr));
   UNSUB.push(F.onSnapshot(R_("meta","inc"),d=>{D.inc=d.exists()?d.data():{};if(BOOTED&&tab==="att")refresh()},cErr));
   UNSUB.push(F.onSnapshot(R_("meta","jr"),d=>{D.jr=d.exists()?d.data():{};if(BOOTED&&tab==="jr")refresh()},cErr));
   UNSUB.push(F.onSnapshot(R_("meta","phys"),d=>{D.phys=d.exists()?d.data():{};if(BOOTED&&tab==="stk")refresh()},cErr));
