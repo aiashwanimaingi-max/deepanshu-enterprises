@@ -216,11 +216,12 @@ dialog .hd{background:linear-gradient(115deg,#c3141a,#dc1f26);padding:14px 18px;
 .pill{border-radius:999px}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#cfd1d6;border-radius:10px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-track{background:transparent}
 @media print{header,nav{box-shadow:none!important}}
+@media(max-width:820px){#app{padding-bottom:90px}.seg{max-width:100%;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}.seg button{flex:0 0 auto}}
 </style>
 </head>
 <body>
 <header>
-  <div class="hdL"><form id="jcBox" onsubmit="jcFind($('jcQ').value);return false" title="Find everything about one job card"><span aria-hidden="true">🔎</span><input id="jcQ" inputmode="numeric" autocomplete="off" placeholder="Find job card no." aria-label="Job card no."><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 4 Dec – 121</span></small></div>
+  <div class="hdL"><form id="jcBox" onsubmit="jcFind($('jcQ').value);return false" title="Find everything about one job card"><span aria-hidden="true">🔎</span><input id="jcQ" inputmode="numeric" autocomplete="off" placeholder="Find job card no." aria-label="Job card no."><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 4 Dec – 122</span></small></div>
   <div class="hdR"><span id="sync"></span><button class="btn hrep" id="rbBtn" title="One report with everything you tick – sales, stock, service, money…" onclick="rbOpen()">📊 Report</button><button class="btn hico" id="refreshBtn" title="Refresh – get the newest app and data" onclick="appRefresh()">↻</button><div class="hmenu"><button class="btn hmb" id="hmBtn" title="More" onclick="hMenu(event)">☰ Menu</button><div class="hmd" id="hmd"><div class="hme" id="hmeMe"></div><button class="btn g s" onclick="hClose();focusMode(1)">⛶&nbsp; Full screen</button><button class="btn g s hide-off" onclick="hClose();backup()">⬇&nbsp; Backup (download)</button><button class="btn g s" onclick="hClose();$('restoreFile').click()">⬆&nbsp; Restore backup</button><button class="btn g s" id="logoutBtn" style="display:none" onclick="hClose();logout()">⎋&nbsp; Logout</button></div></div><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"></div>
 </header>
 <nav id="nav"></nav>
