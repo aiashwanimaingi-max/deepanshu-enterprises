@@ -233,7 +233,7 @@ table td .muted{line-height:1.35}
 </head>
 <body>
 <header>
-  <div class="hdL"><form id="jcBox" onsubmit="hdFind();return false" title="Find a job card or a sale challan"><select id="jcBy" aria-label="Find by" onchange="hdBy(this.value)"><option value="jc">🔎 Job card</option><option value="ch">🔎 Challan</option><option value="ft">🔎 Find in app</option></select><input id="jcQ" autocomplete="off" autocapitalize="characters" placeholder="Job card no. or M" aria-label="Number"><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 7 Dec – 252</span></small></div>
+  <div class="hdL"><form id="jcBox" onsubmit="hdFind();return false" title="Find a job card or a sale challan"><select id="jcBy" aria-label="Find by" onchange="hdBy(this.value)"><option value="jc">🔎 Job card</option><option value="ch">🔎 Challan</option><option value="ft">🔎 Find in app</option></select><input id="jcQ" autocomplete="off" autocapitalize="characters" placeholder="Job card no. or M" aria-label="Number"><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 8 Dec – 253</span></small></div>
   <div class="hdR"><span id="sync"></span><button class="btn hrep" id="smartPh" title="Take or choose a photo of ANY page – the app reads it in the right place" onclick="phPick()">📸 Photo</button><button class="btn hrep" id="rbBtn" title="One report with everything you tick – sales, stock, service, money…" onclick="rbOpen()">📊 Report</button><button class="btn hico" id="refreshBtn" title="Refresh – get the newest app and data" onclick="appRefresh()">↻</button><button class="btn hico" id="jcTg" title="Find a job card" onclick="document.body.classList.toggle('jcOn');if(document.body.classList.contains('jcOn'))setTimeout(()=>$('jcQ').focus(),50)">🔎</button><div class="hmenu"><button class="btn hmb" id="hmBtn" title="More" onclick="hMenu(event)">☰<span class="hmt"> Menu</span></button><div class="hmd" id="hmd"><div class="hme" id="hmeMe"></div><button class="btn g s" onclick="hClose();focusMode(1)">⛶&nbsp; Full screen</button><button class="btn g s hide-off" onclick="hClose();backup()">⬇&nbsp; Backup (download)</button><button class="btn g s" onclick="hClose();$('restoreFile').click()">⬆&nbsp; Restore backup</button><button class="btn g s" id="logoutBtn" style="display:none" onclick="hClose();logout()">⎋&nbsp; Logout</button></div></div><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"></div>
 </header>
 <nav id="nav"></nav>
@@ -995,7 +995,7 @@ function ccData(){const T=today(),dd=d=>Math.round((new Date(T)-new Date(d))/864
   const BC=((D.bank&&D.bank.stmt)||[]).map(b=>{const p=upi(b.desc),seg=String(b.desc||"").split("/");return p&&/^UPI/i.test(b.desc)?{p,d:b.date,n:String(seg[3]||"").toUpperCase().replace(/[^A-Z]/g,"")}:null}).filter(Boolean);
   const bankNm=s=>{const n=String(s.cust||"").toUpperCase().replace(/[^A-Z]/g,"");if(n.length<5)return"";const t=new Date(s.date).getTime(),H=BC.filter(b=>b.n.length>=5&&n.startsWith(b.n.slice(0,Math.min(8,b.n.length)))&&b.n.slice(0,5)===n.slice(0,5)&&Math.abs(new Date(b.d).getTime()-t)<=20*864e5);const ps=[...new Set(H.map(b=>b.p))];if(ps.length===1){tag(ps[0],"bank UPI – name & date match, check");return ps[0]}return""};
   Object.values((D.papers||{}).cmpl||{}).forEach(c=>{const p=p10(c.ph);if(p.length!==10)return;const k=ccNm(String(c.name||"").split(/\s*[SWD]\/O\b/i)[0]);if(k&&!regPh[k]){regPh[k]=p;tag(p,"Hero complaint")}});
-  const fscJ={};Object.values((D.fsc||{}).lists||{}).forEach(l=>(l.rows||[]).forEach(r=>{if(r[0])fscJ[r[0]]={vin:r[1],name:r[2]}}));
+  const fscJ={};Object.values((D.fsc||{}).lists||{}).forEach(l=>(l.rows||[]).forEach(r=>{r=fscRow(r);if(r[0])fscJ[r[0]]={vin:r[1],name:r[2]}}));
   const vsPh=s=>{if(!s)return"";const a=p10(s.ph);return a.length===10?a:phNo[s.no]||phV[rn(s.vin)]||(noR[s.no]&&phR[noR[s.no]])||regPh[ccNm(s.cust)]||bankNm(s)||""};
   const G={},seenP=new Set(),seenV=new Set(),seenN=new Set(),seenR=new Set(),SV=V(D.sv||{}).filter(x=>x.open!==false&&x.date&&x.no&&!/filter/i.test(x.no));let known=0;
   SV.forEach(x=>{const j=String(x.jc||"").split("-").pop().replace(/\D/g,"").replace(/^0+/,""),jp=jph[j]||{},fj=fscJ[String(x.jc||"").split("-").slice(-2).join("-")]||{},ph=p10(x.ph||jp.ph||phJc[j]),vin=String(x.vin||fj.vin||"").trim();let nm=ccNm(x.cust),nmOk=nm.length>=3&&!CC_SKIP.test(nm);if(!nmOk&&fj.name){x={...x,cust:fj.name};nm=ccNm(fj.name);nmOk=nm.length>=3}
@@ -1418,6 +1418,7 @@ function dup(){const L=dupScan();
 let wcF="H",wq="";
 /* what Rohit / Hero actually pays us on a warranty claim: part amount + labour (no handling, no GST) */
 const wcV=c=>(N(c.partAmt)||N(c.labour))?N(c.partAmt)+N(c.labour):N(c.amt);
+function pgDl(head,id,title,note){setTimeout(()=>{const t=[...document.querySelectorAll("#app table")].find(t=>t.rows[0]&&t.rows[0].textContent.includes(head));if(!t||$(id+"_bar"))return;const w=t.closest(".tw")||t.parentElement;w.id=id;w.insertAdjacentHTML("beforebegin",`<div class="row" id="${id}_bar" style="margin:10px 0 6px;gap:8px;align-items:center;flex-wrap:wrap"><b>📄 Report of this list</b><span class="muted" style="font-size:12.5px">${note||""} – exactly the rows shown below (filter / search / period)</span>${dlB(id,title)}</div>`)},0)}
 function wcl(){
   const all=V(D.wc);
   if(!all.length){$("app").innerHTML=`<div class="card" style="text-align:center;padding:36px"><h2 style="margin-top:0">Warranty claims</h2><p class="muted">DMS export the <b>Dealer Claim Report</b> and add it in <b>Import DMS files</b> .</p><button class="btn" onclick="go('imp')">Import</button></div>`;return}
@@ -1425,6 +1426,7 @@ function wcl(){
   const L=(wcF==="H"?H:P.filter(c=>wcF==="all"||c.cls===wcF)).filter(c=>(c.no+c.desc+c.frame+c.st+c.part).toLowerCase().includes(wq.toLowerCase())).sort((a,b)=>wcF==="H"?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
   const ms=months(12);
   const pill=c=>`<span class="pill ${c.cls==="A"?"p-ok":c.cls==="H"?"p-w":"p-r"}">${c.cls==="A"?"Accepted":c.cls==="H"?"Hold":"Rejected"}</span>`;
+  pgDl("Claim date","wc_tw","Warranty claims – "+({H:"on hold",R:"rejected",A:"accepted",all:"all"}[wcF]||""),`${L.length} parts`);
   $("app").innerHTML=`<div class="row">${perSel()}<span class="seg">${[["H","On hold (all)"],["R","Rejected"],["A","Accepted"],["all","All"]].map(([v,l])=>`<button class="${wcF===v?"on":""}" onclick="wcF='${v}';wcl()">${l}</button>`).join("")}</span><input placeholder="Search claim / part / frame" value="${esc(wq)}" oninput="wq=this.value;wcl();refocus(this)"></div>
   <div class="grid"><div class="card stat"><div class="l">Claims raised</div><div class="n">${new Set(P.map(c=>c.no)).size}</div><div class="s">${P.length} parts · ${lakh(sum(P,c=>wcV(c)))}</div></div>
   <div class="card stat"><div class="l">Accepted</div><div class="n pos">${lakh(sum(A,c=>wcV(c)))}</div><div class="s">${A.length} parts</div></div>
@@ -2227,6 +2229,7 @@ function accRows(){
   return[...R,...extra];
 }
 function acc(){
+  pgDl("Job date","acc_tw","Accidental jobs – "+({pend:"money pending",miss:"missing in register",old:"old not verified",all:"all in period"}[aF]||""));
   if(!D.areg.length&&!dmsAcc().length){$("app").innerHTML=`<div class="card empty">No accidental jobs yet.</div>`}
   const r=range(),all=accRows(),P=all.filter(x=>inR(x.invDate||x.date,r));
   const L=(aF==="pend"?all.filter(x=>x.pend>1&&x.st!=="Not verified"):aF==="miss"?all.filter(x=>x.src==="dms"):aF==="old"?all.filter(x=>x.st==="Not verified"):P).filter(x=>(x.cust+x.reg+x.inv+x.job+x.ins+x.mech).toLowerCase().includes(aq.toLowerCase())).sort((a,b)=>(a.invDate||a.date).localeCompare(b.invDate||b.date)*(aF==="pend"?1:-1));
@@ -2342,7 +2345,7 @@ async function iaSave(k){const a=IA[k];if(!a)return;if(!a.date)return alert("Wri
 
 /* ================= 📥 Read papers – any PDF / photo / e-mail text: the app finds what it is and writes it in the right place =================
    HSRP payment advice (Rosmerta) · FSC list (SAP) · FSC bill to the distributor · insurance claim advice · insurance policy copy · finance Delivery Order · finance RC-copy pending list · Hero complaint e-mail */
-let PP=[];
+let PP=[];const fscRow=r=>Array.isArray(r)?r:String(r||"").split("|");
 const PP_T={hsrp:"🔢 HSRP payment advice",fsclist:"🧾 Free service (FSC) list",fscbill:"🧾 FSC bill to distributor",insclaim:"🛡 Insurance claim payment",policy:"🛡 Insurance policy",do:"🏦 Finance Delivery Order",pdd:"📄 RC copies pending (finance)",cmpl:"📣 Hero complaint",other:"❓ Not known"};
 const PP_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
 const ppN=v=>N(String(v==null?"":v).replace(/,/g,""));
@@ -2422,7 +2425,7 @@ async function ppSaveAll(){for(let i=PP.length-1;i>=0;i--){const x=PP[i];if(x.k!
 async function ppMeta(key,obj){D[key]=obj;try{save()}catch(e){}return dbCommit([["set","meta",key,obj]])}
 async function ppSave(k){const x=PP[k];if(!x||ppSaved(x))return;const d=x.d;let ok=true,msg="";
   if(x.k==="hsrp"){if(!d.date)return alert("Date not found");const e={id:uid(),type:"in",date:d.date,head:"HSRP affixation (Rosmerta)",amt:d.paid,mode:"Bank",party:d.from,note:`${d.rows.length} bills ${d.rows.map(r=>r.inv).join(", ")}${d.paid<d.bill-0.5?` · short ${rs(d.bill-d.paid)}`:""}`,docRef:d.ref||("hsrp-"+d.date+"-"+d.paid),src:"Payment advice",by:ME||""};D.exp=D.exp||[];D.exp.push(e);try{await cPut("exp",e.id,e)}catch(er){ok=false}msg=`✔ ${rs(d.paid)} written as income “HSRP affixation (Rosmerta)”`}
-  else if(x.k==="fsclist"){const F={lists:{},bills:{},...(D.fsc||{})};F.lists={...(F.lists||{})};d.lists.forEach(l=>F.lists[l.ref]={...l,at:today()});ok=await ppMeta("fsc",F);msg=`✔ ${d.n} free services saved`}
+  else if(x.k==="fsclist"){const F={lists:{},bills:{},...(D.fsc||{})};F.lists={...(F.lists||{})};d.lists.forEach(l=>F.lists[l.ref]={...l,rows:l.rows.map(r=>Array.isArray(r)?r.map(x=>String(x??"").replace(/\|/g,"/")).join("|"):String(r)),at:today()});ok=await ppMeta("fsc",F);msg=`✔ ${d.n} free services saved`}
   else if(x.k==="fscbill"){const F={lists:{},bills:{},...(D.fsc||{})};F.bills={...(F.bills||{}),[d.no]:{...d,at:today()}};ok=await ppMeta("fsc",F);msg=`✔ FSC bill ${d.no} saved`}
   else if(x.k==="policy"){const P={...(D.papers||{})};P.pol={...(P.pol||{}),[d.vin||d.no]:{...d,at:today()}};ok=await ppMeta("papers",P);msg=`✔ Policy of ${d.name} saved – renewal reminder on ${fd(d.odTo)}`}
   else if(x.k==="pdd"){const P={...(D.papers||{})};P.pdd={...(P.pdd||{}),[d.co]:{date:d.date,rows:d.rows}};ok=await ppMeta("papers",P);msg=`✔ ${d.rows.length} pending RC copies of ${d.co} saved`}
