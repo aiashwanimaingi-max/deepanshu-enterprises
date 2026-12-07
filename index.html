@@ -233,7 +233,7 @@ table td .muted{line-height:1.35}
 </head>
 <body>
 <header>
-  <div class="hdL"><form id="jcBox" onsubmit="hdFind();return false" title="Find a job card or a sale challan"><select id="jcBy" aria-label="Find by" onchange="hdBy(this.value)"><option value="jc">🔎 Job card</option><option value="ch">🔎 Challan</option></select><input id="jcQ" inputmode="numeric" autocomplete="off" placeholder="Job card no." aria-label="Number"><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 7 Dec – 206</span></small></div>
+  <div class="hdL"><form id="jcBox" onsubmit="hdFind();return false" title="Find a job card or a sale challan"><select id="jcBy" aria-label="Find by" onchange="hdBy(this.value)"><option value="jc">🔎 Job card</option><option value="ch">🔎 Challan</option></select><input id="jcQ" inputmode="numeric" autocomplete="off" placeholder="Job card no." aria-label="Number"><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 7 Dec – 207</span></small></div>
   <div class="hdR"><span id="sync"></span><button class="btn hrep" id="smartPh" title="Take or choose a photo of ANY page – the app reads it in the right place" onclick="phPick()">📸 Photo</button><button class="btn hrep" id="rbBtn" title="One report with everything you tick – sales, stock, service, money…" onclick="rbOpen()">📊 Report</button><button class="btn hico" id="refreshBtn" title="Refresh – get the newest app and data" onclick="appRefresh()">↻</button><button class="btn hico" id="jcTg" title="Find a job card" onclick="document.body.classList.toggle('jcOn');if(document.body.classList.contains('jcOn'))setTimeout(()=>$('jcQ').focus(),50)">🔎</button><div class="hmenu"><button class="btn hmb" id="hmBtn" title="More" onclick="hMenu(event)">☰<span class="hmt"> Menu</span></button><div class="hmd" id="hmd"><div class="hme" id="hmeMe"></div><button class="btn g s" onclick="hClose();focusMode(1)">⛶&nbsp; Full screen</button><button class="btn g s hide-off" onclick="hClose();backup()">⬇&nbsp; Backup (download)</button><button class="btn g s" onclick="hClose();$('restoreFile').click()">⬆&nbsp; Restore backup</button><button class="btn g s" id="logoutBtn" style="display:none" onclick="hClose();logout()">⎋&nbsp; Logout</button></div></div><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"></div>
 </header>
 <nav id="nav"></nav>
@@ -2692,8 +2692,8 @@ const wsJobNo=s=>{const m=String(s&&s.jc||"").match(/(\d+)\D*$/);return m?m[1].r
 let _wsI=null,_wsK=null,_wsN=-1;function wsIdx(){const K=_tick();if(K.ws&&_wsK===D.sv&&_wsI)return _wsI;K.ws=1;const n=Object.keys(D.sv).length;if(_wsK!==D.sv||!_wsI||_wsN!==n){_wsN=n;_wsI={};services().forEach(s=>{const n=wsJobNo(s);if(n)(_wsI[n]=_wsI[n]||[]).push(s)});_wsK=D.sv}return _wsI}
 function wsFind(jc,date){const L=wsIdx()[String(jc||"").replace(/^0+/,"")]||[];if(!L.length)return null;return L.slice().sort((a,b)=>dbDd(a.date,date)-dbDd(b.date,date)).find(s=>dbDd(s.date,date)<=45)||null}
 /* 🔧 job card no.: digits, or a manual card "M" / "M12" (old vehicle that DMS does not take) */
-const jcIsM=jc=>/^\s*M\b|^\s*M\s*[-.]?\s*\d/i.test(String(jc||""));
-const jcClean=v=>{const t=String(v??"").trim();if(/^M(\b|\s*[-./]?\s*\d)/i.test(t)){const n=t.replace(/\D/g,"");return"M"+n}return t.replace(/\D/g,"")};
+const jcIsM=jc=>{const t=String(jc||"").replace(/[()\[\]{}\s"'.]/g,"");return/^M(\d|[-/]\d|$)/i.test(t)};
+const jcClean=v=>{const t=String(v??"").trim().replace(/^[(\[{]\s*|\s*[)\]}]$/g,"").replace(/^["']|["']$/g,"").trim();if(/^M(\b|\s*[-./]?\s*\d)/i.test(t)){const n=t.replace(/\D/g,"");return"M"+n}return t.replace(/\D/g,"")};
 const WS_PROMPT=`This is a photo or screenshot of a two-wheeler (Hero) workshop's daily cash sheet titled "DAY BOOK", with columns DATE, S.NO., JC NO., ONLINE, CASH, CREDIT, WORK.
 Read it exactly and return JSON:
 {"date":"YYYY-MM-DD",
@@ -2707,7 +2707,7 @@ Rules:
 - One job row per job card. "type" = the CREDIT column (FSC, AMC, GENERAL, ONLINE, CANCEL, PENDING …). "work" = WORK column. Empty amounts = 0.
 - Text in the DATE column that is not a date (like JOYRIDE550(3)) goes in that row's "note".
 - A row with a JC NO. but no S.NO. (an older job card) is still a job.
-- "M" or "M 12" in JC NO. = a manual job card (old vehicle that the computer does not take). It is a job: write "jc":"M" (or "M12" if a number is written). Never skip it.
+- "M", "(M)" or "M 12" in JC NO. = a manual job card (old vehicle that the computer does not take). It is a job: write "jc":"M" (or "M12" if a number is written). Never skip it.
 - Rows under COUNTER SALE are "counter"; rows under UPDATE are "updates" (description from the CREDIT/WORK column).
 - The row that has only the ONLINE and CASH totals gives total_online and total_cash.
 - Lines below it with an amount and a description are "expenses"; the line marked TOTAL is net_cash.
