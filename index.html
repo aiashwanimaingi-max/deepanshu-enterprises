@@ -233,7 +233,7 @@ table td .muted{line-height:1.35}
 </head>
 <body>
 <header>
-  <div class="hdL"><form id="jcBox" onsubmit="hdFind();return false" title="Find a job card or a sale challan"><select id="jcBy" aria-label="Find by" onchange="hdBy(this.value)"><option value="jc">🔎 Job card</option><option value="ch">🔎 Challan</option><option value="nm">👤 Name</option><option value="dt">📅 Date</option><option value="ft">🔎 Find in app</option></select><input id="jcQ" autocomplete="off" autocapitalize="characters" placeholder="Job card no. or M" aria-label="Number"><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 9 Dec – 265</span></small></div>
+  <div class="hdL"><form id="jcBox" onsubmit="hdFind();return false" title="Find a job card or a sale challan"><select id="jcBy" aria-label="Find by" onchange="hdBy(this.value)"><option value="jc">🔎 Job card</option><option value="ch">🔎 Challan</option><option value="nm">👤 Name</option><option value="dt">📅 Date</option><option value="ft">🔎 Find in app</option></select><input id="jcQ" autocomplete="off" autocapitalize="characters" placeholder="Job card no. or M" aria-label="Number"><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 9 Dec – 266</span></small></div>
   <div class="hdR"><span id="sync"></span><button class="btn hrep" id="smartPh" title="Take or choose a photo of ANY page – the app reads it in the right place" onclick="phPick()">📸 Photo</button><button class="btn hrep" id="rbBtn" title="One report with everything you tick – sales, stock, service, money…" onclick="rbOpen()">📊 Report</button><button class="btn hico" id="refreshBtn" title="Refresh – get the newest app and data" onclick="appRefresh()">↻</button><button class="btn hico" id="jcTg" title="Find a job card" onclick="document.body.classList.toggle('jcOn');if(document.body.classList.contains('jcOn'))setTimeout(()=>$('jcQ').focus(),50)">🔎</button><div class="hmenu"><button class="btn hmb" id="hmBtn" title="More" onclick="hMenu(event)">☰<span class="hmt"> Menu</span></button><div class="hmd" id="hmd"><div class="hme" id="hmeMe"></div><button class="btn g s" onclick="hClose();focusMode(1)">⛶&nbsp; Full screen</button><button class="btn g s hide-off" onclick="hClose();backup()">⬇&nbsp; Backup (download)</button><button class="btn g s" onclick="hClose();$('restoreFile').click()">⬆&nbsp; Restore backup</button><button class="btn g s" id="logoutBtn" style="display:none" onclick="hClose();logout()">⎋&nbsp; Logout</button></div></div><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"></div>
 </header>
 <nav id="nav"></nav>
@@ -938,6 +938,7 @@ function render(){try{render0()}catch(e){console.error(e);const a=$("app");if(a)
 function hdBy(v){try{localStorage.setItem("de_hdby",v)}catch(e){}const q=$("jcQ");if(q){q.placeholder=v==="ch"?"Challan no.":v==="nm"?"Customer name":v==="ft"?"profit, evening, cash…":v==="dt"?"07/12/26 or 01/11/26 - 30/11/26":"Job card no. or M";q.setAttribute("autocapitalize",v==="ft"||v==="dt"?"none":v==="nm"?"words":"characters");q.focus()}}
 /* 🔎 Find in the app – type what you want (profit, evening, cash, attendance…) → where it is + open it */
 const FT_X=[
+ ["📞 Paid service calling list (PDF)","Workshop → 📑 Workshop reports → 📞 Paid service calling list","pscOpen()","paid service calling list call customers phone hero due expired availed kuldeep pdf print"],
  ["🔁 Double entry check","📒 Sale ledger → 🔁 Double entry check (red line at top)","dupCheck()","double entry twice duplicate dubara do baar wrong challan galat extra paid more same payment"],
  ["👛 CPA wallet","Import & check → 📥 Papers & statements → 👛 CPA wallet top-up → 👁 See","walletView()","cpa wallet alliance assure razorpay top up topup personal accident money put in balance"],
  ["🧍 CPA certificate report (put in)","Import & check → 📥 Papers & statements → 🧍 CPA certificate report → ⬆ Put in","go('pap')","cpa certificate report csv alliance plan 348 chassis upload"],
@@ -3932,8 +3933,60 @@ function wrBar(){const per=wrF===wrT?fd(wrF)+" ("+new Date(wrF+"T12:00").toLocal
   return`<div class="row" style="flex-wrap:wrap;gap:6px;margin:0 0 8px"><span class="seg">${[["t","Today"],["y","Yesterday"],["7","7 days"],["m","This month"],["lm","Last month"]].map(([k,l])=>{const r=wrRange(k);return`<button class="${r[0]===wrF&&r[1]===wrT?"on":""}" onclick="[wrF,wrT]=wrRange('${k}');render()">${l}</button>`}).join("")}</span>
    <span class="muted">One date:</span><input type="date" value="${wrF===wrT?wrF:""}" max="${today()}" onchange="if(this.value){wrF=wrT=this.value;render()}" style="width:auto">
    <span class="muted">or from</span><input type="date" value="${wrF}" onchange="wrF=this.value;if(wrT<wrF)wrT=wrF;render()" style="width:auto"> to <input type="date" value="${wrT}" onchange="wrT=this.value;if(wrT<wrF)wrF=wrT;render()" style="width:auto"><b>${per}</b></div>`}
+/* 📞 Paid service calling list – Hero "paid service" Excel → printable calling sheet (PDF) for the workshop */
+function pscOpen(){open("📞 Paid service calling list",`<p>Choose the Hero <b>paid service</b> Excel (Zonal Office · Customer Mobile Number · Due Service Type …). The app makes a calling sheet to print: section 1 <b>service due now</b>, 2 <b>service missed</b>, 3 <b>service done</b> – with an empty column to write what the customer said.</p>
+  <label class="btn" style="display:inline-block;cursor:pointer">📂 Choose the Excel file<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="pscFile(this)"></label><div id="psc_msg" style="margin-top:10px"></div>`)}
+async function pscFile(inp){const f=inp.files[0];inp.value="";if(!f)return;const m=$("psc_msg");let rows=[];
+  try{const csv=/\.(csv|txt)$/i.test(f.name),wb=csv?XLSX.read(await f.text(),{type:"string",raw:true}):XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""})}catch(e){m.innerHTML=`<p class="neg">Could not read this file.</p>`;return}
+  const R=pscRows(rows);if(!R.length){m.innerHTML=`<p class="neg">This does not look like the Hero paid service list – no “Customer Mobile Number” / “Due Service Type” columns found.</p>`;return}
+  pscPdf(R,f.name);m.innerHTML=`<p class="pos">✔ PDF made – ${R.length} customers. It is in Downloads (on iPad: Files → Downloads).</p>`}
+function pscRows(rows){const hi=rows.findIndex(r=>r.some(c=>/customer mobile/i.test(c))&&r.some(c=>/due service/i.test(c)));if(hi<0)return[];
+  const H=rows[hi].map(h=>String(h).trim()),ix=re=>H.findIndex(h=>re.test(h)),C={nm:ix(/customer.*name/i),ph:ix(/customer mobile/i),md:ix(/^model/i),ch:ix(/asset|chassis|frame/i),sd:ix(/vehicle sale date/i),p1:ix(/first paid/i),p2:ix(/second paid/i),p3:ix(/third paid/i),due:ix(/due service/i)};
+  const dt=v=>{if(v===""||v==null)return"";const p=pDate(v)||"";return/^\d{4}-\d\d-\d\d/.test(p)?p.slice(0,10):""};
+  const nmF=s=>{s=String(s||"").trim().replace(/^[,.\s]+|[,.\s]+$/g,"");if(s.includes(",")){const[a,b]=s.split(/,(.*)/s);s=(b.trim()+" "+a.trim()).replace(/^[.\s]+/,"")}const w=[];s.split(/\s+/).forEach(x=>{if(x&&(!w.length||w[w.length-1].toLowerCase()!==x.toLowerCase()))w.push(x)});return w.map(x=>x.charAt(0).toUpperCase()+x.slice(1).toLowerCase()).join(" ")};
+  const g=(r,i)=>i>=0?r[i]:"";
+  return rows.slice(hi+1).filter(r=>String(g(r,C.due)).trim()&&String(g(r,C.ph)).trim()).map(r=>{const due=String(g(r,C.due)),k=(due.match(/1st|2nd|3rd/)||[""])[0];
+    return{nm:nmF(g(r,C.nm)),ph:String(g(r,C.ph)).replace(/\D/g,""),md:String(g(r,C.md)).trim(),ch:String(g(r,C.ch)).trim(),sd:dt(g(r,C.sd)),last:dt(g(r,C.p3))||dt(g(r,C.p2))||dt(g(r,C.p1)),k,sec:/yet to avail/i.test(due)?0:/expired/i.test(due)?1:2}})}
+function pscPdf(R,src){const PW=842,PH=595,M=28,TW=PW-2*M,TOP=PH-M,BOT=M+18;const pages=[];let cur=null,y=0;const E=t=>t.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+  const INK="0.12 0.16 0.22",MUT="0.42 0.45 0.5",LIN="0.82 0.84 0.86",RED="0.78 0.16 0.16";
+  const SEC=[["1 - SERVICE DUE NOW - call first","Paid service is due and not done yet. Invite them to the workshop this week.","0.78 0.16 0.16","0.99 0.93 0.92"],["2 - SERVICE MISSED - bring them back","The free/paid service time has passed. Offer a paid service visit.","0.71 0.33 0.04","1 0.96 0.9"],["3 - SERVICE DONE - remind for the next one","Already came for this paid service. Thank them and fix the next visit.","0.08 0.5 0.24","0.93 0.97 0.94"]];
+  const T=(t,x,yy,sz,b,col)=>cur.push(`BT /${b?"F2":"F1"} ${sz} Tf ${col||INK} rg ${x.toFixed(1)} ${yy.toFixed(1)} Td (${E(pdfT(t))}) Tj ET`);
+  const BX=(x,yy,w,h,col)=>cur.push(`${col} rg ${x.toFixed(1)} ${yy.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f`),SQ=(x,yy,s)=>cur.push(`${MUT} RG 0.7 w ${x.toFixed(1)} ${yy.toFixed(1)} ${s} ${s} re S`);
+  const L=(x1,y1,x2,y2,col,w)=>cur.push(`${col||LIN} RG ${w||0.5} w ${x1.toFixed(1)} ${y1.toFixed(1)} m ${x2.toFixed(1)} ${y2.toFixed(1)} l S`);
+  const np=()=>{cur=[];pages.push(cur);BX(0,PH-34,PW,34,RED);T("Deepanshu Enterprises - Paid service calling list",M,PH-22,13,1,"1 1 1");y=PH-34-16};
+  const fdS=d=>d?fd(d):"-",W=[22,124,80,78,52,52,30,58,84],Wsum=W.reduce((a,b)=>a+b,0);W.push(TW-Wsum);
+  const HD=["#","Customer","Mobile","Model - chassis","Bike sold","Last paid","Due","Called on","Coming?","What the customer said / next date"];
+  const wrap=(t,w,sz,b)=>{const ws=pdfT(t).split(" ");let a="",i=0;for(;i<ws.length;i++){const z=a?a+" "+ws[i]:ws[i];if(pdfW(z,sz,b)>w&&a)break;a=z}return[a,pdfFit(ws.slice(i).join(" "),w,sz,b)]};
+  const cnt=[0,1,2].map(s=>R.filter(r=>r.sec===s).length);
+  /* page 1 – summary */
+  np();T(`${R.length} customers to call`,M,y-12,18,1);y-=34;
+  ["Hero list of customers whose paid service (1st, 2nd or 3rd) is due, missed or done. Call in the order of this sheet - section 1 first.","After each call write the date, tick Yes / No / Later, and note what the customer said (and the date he will come)."].forEach(t=>{T(t,M,y,10,0);y-=14});y-=10;
+  const SW=[270,420,TW-690];BX(M,y-20,TW,20,INK);[["Section",0],["What to do",SW[0]],["Customers",SW[0]+SW[1]]].forEach(([t,x],i)=>T(t,M+x+6+(i===2?SW[2]-12-pdfW(t,10,1):0),y-14,10,1,"1 1 1"));y-=20;
+  SEC.forEach((s,i)=>{BX(M,y-22,TW,22,s[3]);T(s[0],M+6,y-15,10,1,s[2]);T(s[1],M+SW[0]+6,y-15,9.5,0);const c=String(cnt[i]);T(c,M+TW-6-pdfW(c,10),y-15,10,0);L(M,y-22,M+TW,y-22);y-=22});
+  T("Total",M+SW[0]+6,y-15,10.5,1);T(String(R.length),M+TW-6-pdfW(String(R.length),10.5,1),y-15,10.5,1);
+  /* sections */
+  const RH=34;let n=0;
+  const hdr=(s)=>{BX(M,y-24,TW,24,SEC[s][2]);let x=M;HD.forEach((h,i)=>{const[a,b]=i>=4&&i<=8&&h.includes(" ")?wrap(h,W[i]-6,7.5,1):[h,""];T(a,x+4,b?y-10:y-15,7.5,1,"1 1 1");if(b)T(b,x+4,y-19,7.5,1,"1 1 1");x+=W[i]});y-=24};
+  [0,1,2].forEach(s=>{const A=R.filter(r=>r.sec===s).sort((a,b)=>a.k.localeCompare(b.k)||String(a.sd).localeCompare(String(b.sd)));if(!A.length)return;
+    np();T(SEC[s][0],M,y-12,13,1,SEC[s][2]);T(`(${A.length} customers)`,M+pdfW(SEC[s][0],13,1)+8,y-12,10,0,MUT);T(SEC[s][1],M,y-26,9,0,MUT);y-=34;hdr(s);
+    A.forEach((r,i)=>{if(y-RH<BOT){np();hdr(s)}n++;if(i%2)BX(M,y-RH,TW-W[9],RH,"0.98 0.98 0.98");const mid=y-RH/2-3;let x=M;
+      T(String(n),x+4,mid,7.5,0,MUT);x+=W[0];
+      const[a,b]=wrap(r.nm,W[1]-8,10,1);if(b){T(a,x+4,mid+6,10,1);T(b,x+4,mid-6,10,1)}else T(a,x+4,mid,10,1);x+=W[1];
+      const ph=r.ph.length===10?r.ph.slice(0,5)+" "+r.ph.slice(5):r.ph;T(ph,x+4,mid,10.5,1);x+=W[2];
+      T(pdfFit(r.md.replace(/\b\w+/g,w=>w.length>3?w.charAt(0)+w.slice(1).toLowerCase():w),W[3]-8,8.5),x+4,mid+5,8.5);T("..."+r.ch.slice(-8),x+4,mid-6,7,0,MUT);x+=W[3];
+      T(fdS(r.sd),x+4,mid,8.5);x+=W[4];T(fdS(r.last),x+4,mid,8.5);x+=W[5];T(r.k,x+4,mid,8.5,1);x+=W[6]+W[7];
+      [["Yes",0],["No",26],["Later",48]].forEach(([t,o])=>{SQ(x+5+o,mid-1,7);T(t,x+14+o,mid,7.5,0,MUT)});
+      let xx=M;L(M,y-RH,M+TW,y-RH);W.forEach(w=>{L(xx,y,xx,y-RH);xx+=w});L(xx,y,xx,y-RH);y-=RH})});
+  pages.forEach((p,i)=>{cur=p;const f="Tick each call. Write what the customer said in the last column. Give the sheet back when done.";T(f,M,M-4,7.5,0,MUT);const pg=`Page ${i+1} of ${pages.length}`;T(pg,M+TW-pdfW(pg,7.5),M-4,7.5,0,MUT)});
+  const objs=[],add=o=>{objs.push(o);return objs.length},enc=new TextEncoder();
+  add("<< /Type /Catalog /Pages 2 0 R >>");add("");add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const kids=pages.map(p=>{const st=p.join("\n"),c=add(`<< /Length ${enc.encode(st).length} >>\nstream\n${st}\nendstream`);return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${c} 0 R >>`)});
+  objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`;
+  let out="%PDF-1.4\n";const off=[];objs.forEach((o,i)=>{off.push(enc.encode(out).length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});const xr=enc.encode(out).length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n${off.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  const blob=new Blob([enc.encode(out)],{type:"application/pdf"});window.__pscBlob=blob;const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="Paid service calling list "+fd(today())+".pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return blob}
 function wrep(){if(!wrF){[wrF,wrT]=wrRange("m")}
-  const seg=`<div class="row" style="margin:0 0 10px"><span class="seg">${[["sum","📊 Workshop summary"],["inc","💸 Incentive – mechanic-wise"],["rc","🔁 Repeat customers & comebacks"]].map(([v,l])=>`<button class="${WRV===v?"on":""}" onclick="WRV='${v}';render()">${l}</button>`).join("")}</span></div>`;
+  const seg=`<div class="row" style="margin:0 0 10px"><span class="seg">${[["sum","📊 Workshop summary"],["inc","💸 Incentive – mechanic-wise"],["rc","🔁 Repeat customers & comebacks"]].map(([v,l])=>`<button class="${WRV===v?"on":""}" onclick="WRV='${v}';render()">${l}</button>`).join("")}</span><button class="btn g s" style="margin-left:8px" onclick="pscOpen()" title="Hero paid service Excel → calling sheet PDF for the workshop">📞 Paid service calling list</button></div>`;
   if(WRV==="sum"){wrepSum();$("app").insertAdjacentHTML("afterbegin",seg);return}
   if(WRV==="inc"){if(_wrInc&&(incF!==_wrInc[0]||incT!==_wrInc[1])&&incF){wrF=incF;wrT=incT}incF=wrF;incT=wrT;_wrInc=[incF,incT];$("app").innerHTML=seg+wrBar()+jregMon(1);return}
   $("app").innerHTML=seg+wrBar()+wrRepeat()}
