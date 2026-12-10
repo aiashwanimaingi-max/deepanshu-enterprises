@@ -233,7 +233,7 @@ table td .muted{line-height:1.35}
 </head>
 <body>
 <header>
-  <div class="hdL"><form id="jcBox" onsubmit="hdFind();return false" title="Find a job card or a sale challan"><select id="jcBy" aria-label="Find by" onchange="hdBy(this.value)"><option value="jc">🔎 Job card</option><option value="ch">🔎 Challan</option><option value="nm">👤 Name</option><option value="dt">📅 Date</option><option value="ft">🔎 Find in app</option></select><input id="jcQ" autocomplete="off" autocapitalize="characters" placeholder="Job card no. or M" aria-label="Number"><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 10 Dec – 283</span> · <a href="#" id="fyTag" style="color:inherit;text-decoration:underline" onclick="fyPick();return false" title="See an old financial year">📅 Year</a></small></div>
+  <div class="hdL"><form id="jcBox" onsubmit="hdFind();return false" title="Find a job card or a sale challan"><select id="jcBy" aria-label="Find by" onchange="hdBy(this.value)"><option value="jc">🔎 Job card</option><option value="ch">🔎 Challan</option><option value="nm">👤 Name</option><option value="dt">📅 Date</option><option value="ft">🔎 Find in app</option></select><input id="jcQ" autocomplete="off" autocapitalize="characters" placeholder="Job card no. or M" aria-label="Number"><button type="submit">Find</button></form></div><div class="hdT"><h1>Deepanshu Enterprises</h1><div class="hdS">Hero Business Dashboard</div><small class="hdV"><span id="verTag" title="App version = which copy of the app is running · Last updated = when it was put on GitHub">App version 10 Dec – 284</span> · <a href="#" id="fyTag" style="color:inherit;text-decoration:underline" onclick="fyPick();return false" title="See an old financial year">📅 Year</a></small></div>
   <div class="hdR"><span id="sync"></span><button class="btn hrep" id="smartPh" title="Take or choose a photo of ANY page – the app reads it in the right place" onclick="phPick()">📸 Photo</button><button class="btn hrep" id="rbBtn" title="One report with everything you tick – sales, stock, service, money…" onclick="rbOpen()">📊 Report</button><button class="btn hico" id="refreshBtn" title="Refresh – get the newest app and data" onclick="appRefresh()">↻</button><button class="btn hico" id="jcTg" title="Find a job card" onclick="document.body.classList.toggle('jcOn');if(document.body.classList.contains('jcOn'))setTimeout(()=>$('jcQ').focus(),50)">🔎</button><div class="hmenu"><button class="btn hmb" id="hmBtn" title="More" onclick="hMenu(event)">☰<span class="hmt"> Menu</span></button><div class="hmd" id="hmd"><div class="hme" id="hmeMe"></div><button class="btn g s" onclick="hClose();fyPick()">📅&nbsp; Old year (2025-26, 2024-25…)</button><button class="btn g s" onclick="hClose();focusMode(1)">⛶&nbsp; Full screen</button><button class="btn g s hide-off" onclick="hClose();backup()">⬇&nbsp; Backup (download)</button><button class="btn g s" onclick="hClose();$('restoreFile').click()">⬆&nbsp; Restore backup</button><button class="btn g s" id="logoutBtn" style="display:none" onclick="hClose();logout()">⎋&nbsp; Logout</button></div></div><input type="file" id="restoreFile" accept=".json" hidden onchange="restore(this)"></div>
 </header>
 <nav id="nav"></nav>
@@ -2852,8 +2852,11 @@ function dupScan(){const R={wrong:[],twice:[],over:[]},dg=v=>String(v||"").repla
   try{const DM=vlDueMap();V(D.vs).filter(s=>s.open!==false&&N(s.bill)>0).forEach(s=>{const c=D.chal[s.no];if(!c||c.dupOk)return;const x=vlRow(s,DM);if(x&&x.got>N(s.bill)*1.5+5000)R.over.push({s,c,x})})}catch(e){}
   R.n=R.wrong.length+R.twice.length+R.over.length;return R}
 /* open the whole challan (full edit) from the Double entry check, with a way back */
-function dupOpen(no){const s=V(D.vs).find(v=>v.no===no);if(!s)return alert("This challan has no DMS sale – open it from Sales → Sale ledger.");try{VLR()}catch(e){}
-  const x=vlRow(s,vlDueMap());VLC[x.wk]=x;vlEdit(x.wk);window.DUPRET=1;const B=$("dlgB");if(B)B.insertAdjacentHTML("afterbegin",`<div style="margin:0 0 8px"><button class="btn g s" onclick="DUPRET=0;dupCheck()">← Back to Double entry check</button></div>`)}
+function dupOpen(no,back){const s=V(D.vs).find(v=>v.no===no);if(!s)return alert("This challan has no DMS sale – open it from Sales → Sale ledger.");try{VLR()}catch(e){}
+  const x=vlRow(s,vlDueMap());VLC[x.wk]=x;vlEdit(x.wk);window.DUPRET=back==="fix"?"fix":1;const B=$("dlgB");if(B)B.insertAdjacentHTML("afterbegin",`<div style="margin:0 0 8px"><button class="btn g s" onclick="DUPRET=0;${back==="fix"?"dupFix()":"dupCheck()"}">← Back to ${back==="fix"?"the correction form":"Double entry check"}</button></div>`)}
+/* from the correction form: open the whole challan typed in the row (or where the money is now) */
+function dfOpen(i){const r=DFX[i];if(!r)return;const e=$("dfc"+i),v=e?e.value.trim():"",t=v?chalByFolio(v,fyOf(r.x.date)):dfCur(r.x);if(!t||!t.no)return alert(v?`Challan ${v} has no DMS sale – open it from Sales → Sale ledger.`:"This line is not on any challan.");
+  if(DFX.some((z,j)=>!z.done&&j!==i&&$("dfc"+j)&&($("dfc"+j).value.trim()!==z.ch0||$("dfa"+j).value!==String(z.v0[1]||"").replace(/^0$/,"")))&&!confirm("Lines you typed but did not save will be lost. Open the challan anyway?"))return;dupOpen(t.no,"fix")}
 function dupCheck(){const R=dupScan(),dl=x=>`${fd(x.date)} · Day Book${x.folio?" challan "+esc(x.folio):""} · <b>${esc(x.name||"")}</b>${x.model?" · "+esc(x.model):""} · cash ${rs(N(x.amt))}${N(x.online)?" + online "+rs(N(x.online)):""}${N(x.finAmt)?" + finance "+rs(N(x.finAmt)):""}`;
   let h=`<p class="muted" style="margin-top:0">The app checks every sale for money added twice or added to the wrong customer. Nothing is changed until you press a button.</p>`;
   if(!R.n)h+=`<div class="note" style="background:#eaf7ee">✔ No double entry found.</div>`;
@@ -2871,7 +2874,7 @@ function dupFix(){const R=dupScan(),seen=new Set();DFX=[];const add=(x,why)=>{if
   R.wrong.forEach(w=>add(w.x,"wrong"));R.twice.forEach(L=>L.forEach(x=>add(x,"twice")));
   const now=x=>{const c=dfCur(x),s=c&&c.no&&V(D.vs).find(v=>v.no===c.no);return c?`challan <b>${esc(c.ch||"–")}</b> · ${esc((s&&s.cust)||c.name||"")}${s?" · "+esc(s.model):""}`:"<i>no challan</i>"};
   const inp=(id,v,w,t)=>`<input id="${id}" ${t?'type="number" inputmode="decimal"':""} value="${esc(v===0||v==null?"":String(v))}" style="width:${w}px;padding:6px">`;
-  const rows=DFX.map((r,i)=>{const x=r.x;return`<div class="note" style="margin:0 0 8px;background:#fff">
+  const rows=DFX.map((r,i)=>{const x=r.x;return`<div class="note" id="dfr${i}" style="margin:0 0 8px;background:#fff">
     <div style="font-size:12.5px;margin-bottom:4px">${fd(x.date)} · Day Book${x.folio?" says challan <b>"+esc(x.folio)+"</b>":""} · ${esc(x.name||"")}${x.model?" · "+esc(x.model):""} ${r.why==="twice"?'<span class="pill p-w">saved twice?</span>':'<span class="pill p-w">wrong challan?</span>'}<br><span class="muted">Now on ${now(x)}</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end">
      <div><label style="font-size:11px">Right challan no.</label>${inp("dfc"+i,r.ch0,90)}</div>
@@ -2879,23 +2882,29 @@ function dupFix(){const R=dupScan(),seen=new Set();DFX=[];const add=(x,why)=>{if
      <div><label style="font-size:11px">Cash ₹</label>${inp("dfa"+i,r.v0[1],95,1)}</div>
      <div><label style="font-size:11px">Online ₹</label>${inp("dfo"+i,r.v0[2],95,1)}</div>
      <div><label style="font-size:11px">Finance ₹</label>${inp("dff"+i,r.v0[3],95,1)}</div>
-     <div><label style="font-size:11px">Old bike ₹</label>${inp("dfb"+i,r.v0[4],95,1)}</div></div>
+     <div><label style="font-size:11px">Old bike ₹</label>${inp("dfb"+i,r.v0[4],95,1)}</div>
+     <button class="btn s" style="margin-bottom:1px" onclick="dupFixSave(${i})">💾 Save</button><button class="btn g s" style="margin-bottom:1px" title="Open the whole challan written in the box – cash, online, finance, insurance, RC – and edit it" onclick="dfOpen(${i})">✎ Full challan</button></div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><label style="display:flex;gap:4px;align-items:center;font-size:13px;color:#166534"><input type="checkbox" id="dfk${i}" style="width:auto" onchange="if(this.checked)$('dfd${i}').checked=false"> ✔ It is right</label><label style="display:flex;gap:4px;align-items:center;font-size:13px;color:#b91c1c"><input type="checkbox" id="dfd${i}" style="width:auto" onchange="if(this.checked)$('dfk${i}').checked=false"> 🗑 Remove this line (it is a copy)</label></div>
     <div id="dfl${i}" class="muted" style="font-size:12px;margin-top:3px"></div></div>`}).join("");
   open("✎ Correct entries – one form",`<p class="muted" style="margin-top:0">Each line is one Day Book entry the app is not sure about. The challan box shows where the money is <b>now</b>. Type the <b>right challan no.</b> and the <b>right amounts</b>, or tick <b>It is right</b>, or tick <b>Remove</b> if the line is a copy. Lines you do not touch stay as they are. Nothing changes until you press <b>Save all</b>.</p>${rows}
    <div class="row" style="position:sticky;bottom:0;background:#fff;padding:8px 0;gap:8px"><button class="btn" onclick="dupFixSave()">✔ Save all</button><button class="btn g" onclick="dupCheck()">← Back</button></div>`,true);
   DFX.forEach((r,i)=>{const e=$("dfc"+i);if(e){const f=()=>{const v=e.value.trim(),t=chalByFolio(v,fyOf(r.x.date)),s=t&&t.no&&V(D.vs).find(z=>z.no===t.no),l=$("dfl"+i);if(l)l.innerHTML=!v?"":t?`${v===r.ch0?"stays on":"→ goes to"} challan ${esc(t.ch)} · <b>${esc((s&&s.cust)||t.name||"")}</b>${s?" · "+esc(s.model)+" · bike bill "+rs(N(s.bill)):""}`:`<span class="neg">No challan ${esc(v)} found in the same year</span>`};e.oninput=f;f()}})}
-async function dupFixSave(){const W=[],bad=[],did=[],keep=[],fin=new Set(),ids=new Set();
+async function dupFixSave(only){const one=only!=null,W=[],bad=[],did=[],keep=[],fin=new Set(),ids=new Set();
   const finMade=x=>(x.made||[]).map(m=>String(m)).filter(m=>m.startsWith("fin|")).map(m=>m.slice(4));
   const plan=DFX.map((r,i)=>{const g=k=>{const e=$(k+i);return e?e.value:""},v=[g("dfn").trim(),N(g("dfa")),N(g("dfo")),N(g("dff")),N(g("dfb"))],ch=g("dfc").trim();
-    const del=$("dfd"+i)&&$("dfd"+i).checked,ok=$("dfk"+i)&&$("dfk"+i).checked,chg=ch!==r.ch0||v.some((z,j)=>z!==r.v0[j]);return{r,i,v,ch,del,ok,chg}}).filter(p=>p.del||p.ok||p.chg);
-  if(!plan.length)return alert("Nothing changed yet – type the right challan no. or amounts, or tick a box.");
+    const del=$("dfd"+i)&&$("dfd"+i).checked,ok=$("dfk"+i)&&$("dfk"+i).checked,chg=ch!==r.ch0||v.some((z,j)=>z!==r.v0[j]);return{r,i,v,ch,del,ok,chg}}).filter(p=>!p.r.done&&(!one||p.i===only)&&(p.del||p.ok||p.chg));
+  if(!plan.length)return alert(one?"Nothing changed in this line – type the right challan no. or amounts, or tick a box.":"Nothing changed yet – type the right challan no. or amounts, or tick a box.");
   plan.forEach(p=>{if(p.del||!p.chg)return;const t=p.ch?chalByFolio(p.ch,fyOf(p.r.x.date)):null;if(p.ch&&!t)bad.push(`${fd(p.r.x.date)} ${p.r.x.name}: challan ${p.ch} not found`);p.t=t});
   if(bad.length)return alert("Please correct these first:\n"+bad.join("\n"));
   const nDel=plan.filter(p=>p.del).length,nOk=plan.filter(p=>p.ok&&!p.chg).length,nCh=plan.length-nDel-nOk;
-  if(!confirm(`Save now?\n• ${nCh} line(s) corrected\n• ${nOk} marked right\n• ${nDel} removed (copies)\n\nA finance file made by a removed line is kept and moves with the corrected line.`))return;
+  if(one){const p=plan[0];if(p.del&&!confirm(`Remove this Day Book line (copy)?\n${fd(p.r.x.date)} · ${p.r.x.name} · ${rs(dbTot(p.r.x))}`))return}
+  else if(!confirm(`Save now?\n• ${nCh} line(s) corrected\n• ${nOk} marked right\n• ${nDel} removed (copies)\n\nA finance file made by a removed line is kept and moves with the corrected line.`))return;
   /* 1) removed copies – the line goes, its finance file stays */
-  plan.filter(p=>p.del).forEach(p=>{const x=p.r.x;finMade(x).forEach(id=>fin.add(id));x.made=(x.made||[]).filter(m=>!String(m).startsWith("fin|"));dbUndoRec(x,W);did.push(x.id)});
+  const loan=z=>N(z.doLoan)||N(z.amt),relink=(F,tno)=>{if(F&&tno&&saleNo(F.inv)!==tno&&!D.fin.some(z=>z!==F&&saleNo(z.inv)===tno)){F.inv=tno;F.edAt=Date.now();W.push(["set","fin",F.id,F]);fin.delete(F.id);return true}};
+  const lineSale=d=>d.no||((D.chal[d.chKey]||{}).no)||"";
+  plan.filter(p=>p.del).forEach(p=>{const x=p.r.x,mf=finMade(x);mf.forEach(id=>fin.add(id));x.made=(x.made||[]).filter(m=>!String(m).startsWith("fin|"));dbUndoRec(x,W);did.push(x.id);
+    /* its finance file goes to the challan where the kept copy of this payment already is */
+    if(N(x.finAmt)>0&&x.folio)mf.map(id=>D.fin.find(z=>z.id===id)).filter(Boolean).forEach(F=>{const k=(D.dbk||[]).find(d=>d.id!==x.id&&String(d.folio)===String(x.folio)&&Math.abs(N(d.finAmt)-N(x.finAmt))<2&&lineSale(d));if(k)relink(F,lineSale(k))})});
   /* 2) marked right, nothing typed */
   plan.filter(p=>!p.del&&p.ok&&!p.chg).forEach(p=>{const x=p.r.x;x.dupOk=true;W.push(["set","dbk",x.id,x])});
   /* 3) corrected lines */
@@ -2908,11 +2917,14 @@ async function dupFixSave(){const W=[],bad=[],did=[],keep=[],fin=new Set(),ids=n
       x.chKey=tk;x.no=t.no||"";x.ref=(t.no?"Sales "+t.no.replace(/^66115/,""):"DMS sale not linked")+" · Challan "+x.folio;
       /* the finance file goes with the money */
       if(t.no&&N(x.finAmt)>0){const mine=finMade(x).map(id=>D.fin.find(z=>z.id===id)).filter(Boolean),near=a=>Math.abs(N(a.doLoan)||N(a.amt))-N(x.finAmt);
-        let F=mine[0]||[...fin].map(id=>D.fin.find(z=>z.id===id)).find(z=>z&&Math.abs(near(z))<2)||(oldNo&&oldNo!==t.no&&D.fin.find(z=>saleNo(z.inv)===oldNo&&Math.abs(near(z))<2));
-        if(F&&saleNo(F.inv)!==t.no&&!D.fin.some(z=>z!==F&&saleNo(z.inv)===t.no)){F.inv=t.no;F.edAt=Date.now();W.push(["set","fin",F.id,F]);fin.delete(F.id)}}}
+        let F=mine[0]||[...fin].map(id=>D.fin.find(z=>z.id===id)).find(z=>z&&Math.abs(near(z))<2)||(oldNo&&oldNo!==t.no&&D.fin.find(z=>saleNo(z.inv)===oldNo&&Math.abs(near(z))<2))
+          ||D.fin.find(z=>Math.abs(near(z))<2&&saleNo(z.inv)!==t.no&&(D.dbk||[]).some(d=>d.id!==x.id&&String(d.folio)===String(x.folio)&&Math.abs(N(d.finAmt)-N(x.finAmt))<2&&lineSale(d)===saleNo(z.inv)));
+        relink(F,t.no)}}
     else{x.chKey="";x.no="";x.ref="DMS sale not linked"+(x.folio?" · Challan "+x.folio:"")}
     x.dupOk=true;x.bal=false;x.edAt=Date.now();W.push(["set","dbk",x.id,x])});
-  try{DBKX=null;LDGC=null;BKRC=null;HOBC=null;window.LDGV=(window.LDGV||0)+1;const K=_tick();K.finA=null}catch(e){}save();const ok=await dbCommit(W);toast(`✔ Saved${ok===false?" (cloud not reached – saved on this device)":""}`);render();dupCheck()}
+  try{DBKX=null;LDGC=null;BKRC=null;HOBC=null;window.LDGV=(window.LDGV||0)+1;const K=_tick();K.finA=null}catch(e){}save();const ok=await dbCommit(W);toast(`✔ Saved${ok===false?" (cloud not reached – saved on this device)":""}`);
+  if(one){const p=plan[0],e=$("dfr"+only);p.r.done=1;if(e){e.style.background="#ecfdf3";e.style.borderColor="#16a34a";e.innerHTML=`<b class="pos">✔ Saved</b> · ${fd(p.r.x.date)} · ${esc(p.r.x.name||"")} – ${p.del?"line removed":p.ok&&!p.chg?"marked right":`now on challan ${esc(p.ch||"–")} · cash ${rs(p.v[1])}${p.v[2]?" · online "+rs(p.v[2]):""}${p.v[3]?" · finance "+rs(p.v[3]):""}${p.v[4]?" · old bike "+rs(p.v[4]):""}`}`}try{render()}catch(e){}return}
+  render();dupCheck()}
 async function dupMove(id,to){const x=(D.dbk||[]).find(e=>e.id===id);if(!x)return;const fk=x.chKey||x.no,f=fk&&D.chal[fk],t=to&&D.chal[to];
   const how=[N(x.amt)?"cash "+rs(N(x.amt)):"",N(x.online)?"online "+rs(N(x.online)):"",N(x.finAmt)?"finance "+rs(N(x.finAmt)):"",N(x.oldPrice)?"old bike "+rs(N(x.oldPrice)):""].filter(Boolean).join(" + ");
   if(!confirm(t?`Move ${rs(dbTot(x))} of ${x.name}${how?" ("+how+")":""} from challan ${f?f.ch:""} to challan ${t.ch}?`:`Take ${rs(dbTot(x))} of ${x.name} off challan ${f?f.ch:""}?\nThe Day Book line stays, not linked to any sale.`))return;
@@ -5291,7 +5303,7 @@ async function vlESave(){const {x}=window._vle,a=vlEVals(),isD=!!x.s.no,W=[];
     if(a.acc===undefined){delete cc.acc;delete cc.accM}else{cc.acc=a.acc;cc.accM=true}D.chal[no]=cc;W.push(["set","chal",no,cc])}
   if(!isD&&x.x&&!x.x.folio&&a.ch){x.x.folio=a.ch;W.push(["set","dbk",x.x.id,x.x])}
   if(FND.vled.q&&FND.vled.by==="ch"&&a.ch&&a.ch!==FND.vled.q)FND.vled.q=a.ch;
-  save();dlg.close();render();await dbCommit(W);if(window.DUPRET){DUPRET=0;dupCheck()}}
+  save();dlg.close();render();await dbCommit(W);if(window.DUPRET){const b=DUPRET;DUPRET=0;b==="fix"?dupFix():dupCheck()}}
 /* ---- 🏷 fill challan nos. from an Excel (Challan + DMS Invoice / VIN columns) ---- */
 let CHF=null;
 async function chFillImport(inp){const f=inp.files[0];inp.value="";if(!f)return;if(typeof XLSX==="undefined")return alert("Excel is not ready yet – try again in a few seconds.");let wb;try{wb=await xlsRead(f)}catch(e){return alert("Could not read this file.")}chFillRun(wb,f.name)}
